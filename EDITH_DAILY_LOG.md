@@ -1,5 +1,16 @@
 # EDITH — Registro diario
 
+## 2026-11-30 — Supervisión diaria, eventos en español y CSV de demostración
+
+**Rama:** `claude/laughing-curie-anj1k6`, desde `master` (`bcd5afa`). Sin fusionar. Informe completo: `docs/bitacora/2026-11-30.md`.
+
+- **Supervisión:** 38 pruebas pasan (34 + 4 nuevas), `pip-audit` y `npm audit` limpios, PostgreSQL 16 local correcto y aislamiento entre empresas verificado; producción y Render en `bcd5afa`, sanos.
+- **Hallazgo:** hay 4 ramas diarias sin fusionar (26, 27, 28 y 29-11). Se probaron juntas en una copia temporal: solo hay conflictos triviales (este log y un comentario de `main.py`), y pasan 39 pruebas, que suben a 43 con la mejora de hoy. Orden recomendado: 26 → 27 → 29 → 28.
+- **Mejora:** las descripciones de eventos de alta, edición y borrado pasan al español con concordancia de género («Bodega «Norte» creada»). `event_type` no cambia. Los eventos que ya existen en producción no se tocaron.
+- **Demo:** `docs/comercial/plantillas/demo/` contiene CSV ficticios con errores típicos, verificados con la importación y con la revisión de calidad.
+- **Riesgo nuevo:** producción no envía HSTS. Se recomienda activarlo en Cloudflare.
+- **Comercial:** nuevos competidores identificados: Loggro (ERP con IA) y Odoo. Emprendimiento Digital 2026 exige al menos COP 1.000.000 en ventas: EDITH todavía no cumple ese requisito. Clientes: ninguno. Ingresos: COP 0.
+
 ## 2026-11-25 — Limpieza de python-jose en el `.venv` local y en `backend/.runtime-deps`
 
 Seguimiento de CORE-001 en la copia de trabajo principal. Estos cambios son locales y no pasan por git: `.venv` y `backend/.runtime-deps` están ignorados.
