@@ -90,14 +90,17 @@ def test_unknown_entity_is_rejected():
     assert client.post("/import/users", headers=a, json={"rows": [{"name": "x"}]}).status_code == 404
 
 
-def test_public_registration_can_be_disabled():
-    os.environ["REGISTRATION_ENABLED"] = "false"
-    try:
-        assert client.get("/auth/config").json() == {"registration_enabled": False}
-        body = {"company_name": "X", "name": "Admin", "email": "x@example.com", "password": "strong-password-123"}
-        assert client.post("/auth/register", json=body).status_code == 403
-    finally:
-        os.environ.pop("REGISTRATION_ENABLED", None)
+def test_public_registration_can_be_disabled(monkeypatch):
+    monkeypatch.setenv("REGISTRATION_ENABLED", "true")
+    token("Empresa existente", "existente@example.com")
+    monkeypatch.setenv("REGISTRATION_ENABLED", "false")
+    assert client.get("/auth/config").json() == {"registration_enabled": False}
+    body = {"company_name": "X", "name": "Admin", "email": "x@example.com", "password": "strong-password-123"}
+    assert client.post("/auth/register", json=body).status_code == 403
+    login = client.post("/auth/login", json={"email": "existente@example.com", "password": "strong-password-123"})
+    assert login.status_code == 200
+    assert login.json()["access_token"]
+    monkeypatch.delenv("REGISTRATION_ENABLED")
     assert client.get("/auth/config").json() == {"registration_enabled": True}
 
 

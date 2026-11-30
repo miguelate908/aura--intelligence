@@ -17,6 +17,8 @@ services:
     build: .
     restart: unless-stopped
     env_file: .env.production
+    environment:
+      REGISTRATION_ENABLED: "${REGISTRATION_ENABLED:-false}"
     depends_on:
       db:
         condition: service_healthy
