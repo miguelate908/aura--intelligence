@@ -2,6 +2,21 @@ from sqlalchemy.orm import Session
 
 from models import Event
 
+# Descripciones visibles para el cliente (historial y actividad reciente), en español
+# y con la concordancia de género de cada entidad. event_type no cambia.
+_ENTITY_LABELS = {
+    "customer": ("Cliente", "o"),
+    "product": ("Producto", "o"),
+    "warehouse": ("Bodega", "a"),
+}
+_ACTIONS = {"created": "cread", "updated": "actualizad", "deleted": "eliminad"}
+
+
+def describe_record_event(entity_type: str, name: str, action: str) -> str:
+    """Ej.: describe_record_event("warehouse", "Norte", "created") -> "Bodega «Norte» creada"."""
+    label, ending = _ENTITY_LABELS.get(entity_type, (entity_type.capitalize(), "o"))
+    return f"{label} «{name}» {_ACTIONS[action]}{ending}"
+
 
 def create_event(
     db: Session,
