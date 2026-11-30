@@ -17,7 +17,7 @@ Seguimiento de CORE-001 en la copia de trabajo principal. Estos cambios son loca
 
 **`.venv` principal.** python-jose y ecdsa ya no estaban instalados. Quedaban `rsa` 4.9.1, `pyasn1` 0.6.5 y `six` 1.17.0, que solo había instalado python-jose: ningún paquete los requería y ningún archivo del backend los importaba. Se desinstalaron. Se guardó antes un `pip freeze` por si hacía falta reinstalar algo.
 
-**`backend/.runtime-deps`** (paquetes copiados fuera del `.venv`; ningún script la usa):
+**`backend/.runtime-deps`** (paquetes copiados fuera del `.venv`; ningún script la usa; después se eliminó entera, ver abajo):
 - Se eliminó `jose/` (30 archivos de python-jose 3.5.0).
 - Se eliminaron los restos de la misma instalación: `ecdsa` 0.19.2 (PYSEC-2026-1325), `python_jose-3.5.0.dist-info`, `rsa`, `pyasn1`, `six.py`, sus `.dist-info` y los 6 ejecutables `bin/pyrsa-*.exe`. Antes se comprobó que ningún otro paquete de la carpeta los importaba.
 - `pip-audit --path` encontró `opentelemetry-api` 1.45.1 (CVE-2026-126360). FastAPI 0.162.0 lo requiere de forma obligatoria, así que se actualizó a 1.45.2 con `--no-deps`; su única dependencia, `typing-extensions`, ya estaba. Se quitó el `.dist-info` de 1.45.1 que pip deja al instalar con `--target`.
@@ -33,7 +33,7 @@ Seguimiento de CORE-001 en la copia de trabajo principal. Estos cambios son loca
 | `pytest` del backend con el `.venv` principal | 5 passed |
 | jose, ecdsa, rsa, pyasn1, six en el `.venv` | no se encuentran |
 
-**Pendiente.** La FastAPI de `backend/.runtime-deps` no se pudo probar. Sus binarios, como `_pydantic_core.cp312-win_amd64.pyd`, son para Python 3.12 y el equipo solo tiene 3.11. Al importarla falla `pydantic_core`, un problema que ya existía. Hay que decidir si se regenera la carpeta para 3.11 o se elimina.
+**Carpeta eliminada.** La FastAPI de `backend/.runtime-deps` no se podía cargar: sus binarios, como `_pydantic_core.cp312-win_amd64.pyd`, eran para Python 3.12 y el equipo solo tiene 3.11. Por decisión del usuario, el mismo 2026-11-25 se eliminó la carpeta completa (84 MB, 3.476 archivos). Antes se comprobó que solo contenía paquetes de terceros reinstalables y que ningún script, configuración, Dockerfile ni el `.venv` la referenciaba. Después, las 5 pruebas del backend pasaron con el `.venv` principal y `pip-audit` no encontró vulnerabilidades. Se mantiene `.runtime-deps/` en `backend/.gitignore` para que no se suba por error si se vuelve a crear.
 
 ## 2026-11-25 — Bitácoras antiguas archivadas en `docs/bitacora/`
 
