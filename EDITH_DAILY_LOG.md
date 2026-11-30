@@ -1,5 +1,17 @@
 # EDITH — Registro diario
 
+## 2026-11-30 — CORE-002: registro y acceso con contenedores reales
+
+Se verificó el commit `02bdefb` del [PR #43](https://github.com/miguelate908/aura--intelligence/pull/43) en un ejecutor temporal de GitHub Actions. Se levantaron la API y PostgreSQL 16 con `docker-compose.prod.yml`, una base nueva y datos ficticios. Se omitió `REGISTRATION_ENABLED` para probar el valor predeterminado.
+
+| Petición HTTP | Resultado observado |
+|---|---|
+| `GET /auth/config` | HTTP 200 con `registration_enabled: false`. |
+| `POST /auth/register` con datos válidos de una cuenta nueva | HTTP 403. El registro público quedó cerrado. |
+| `POST /auth/login` con una cuenta creada previamente mediante `scripts/create_client.py` | HTTP 200. La API devolvió un token de acceso Bearer. |
+
+Las peticiones se hicieron dentro del entorno temporal, sin publicar puertos ni acceder a producción. Al finalizar se eliminaron los contenedores, el volumen de PostgreSQL, la red, la imagen de la aplicación y la rama temporal. [Ver ejecución y resultados HTTP](https://github.com/miguelate908/aura--intelligence/actions/runs/46536727473)
+
 ## 2026-11-30 — Supervisión diaria, eventos en español y CSV de demostración
 
 **Rama:** `claude/laughing-curie-anj1k6`, desde `master` (`bcd5afa`). Sin fusionar. Informe completo: `docs/bitacora/2026-11-30.md`.
