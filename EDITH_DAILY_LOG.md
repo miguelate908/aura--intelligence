@@ -1,5 +1,28 @@
 # EDITH — Registro diario
 
+## 2026-11-30 — CORE-002: registro y acceso con contenedores reales
+
+Se verificó el commit `02bdefb` del [PR #43](https://github.com/miguelate908/aura--intelligence/pull/43) en un ejecutor temporal de GitHub Actions. Se levantaron la API y PostgreSQL 16 con `docker-compose.prod.yml`, una base nueva y datos ficticios. Se omitió `REGISTRATION_ENABLED` para probar el valor predeterminado.
+
+| Petición HTTP | Resultado observado |
+|---|---|
+| `GET /auth/config` | HTTP 200 con `registration_enabled: false`. |
+| `POST /auth/register` con datos válidos de una cuenta nueva | HTTP 403. El registro público quedó cerrado. |
+| `POST /auth/login` con una cuenta creada previamente mediante `scripts/create_client.py` | HTTP 200. La API devolvió un token de acceso Bearer. |
+
+Las peticiones se hicieron dentro del entorno temporal, sin publicar puertos ni acceder a producción. Al finalizar se eliminaron los contenedores, el volumen de PostgreSQL, la red, la imagen de la aplicación y la rama temporal. [Ver ejecución y resultados HTTP](https://github.com/miguelate908/aura--intelligence/actions/runs/46536727473)
+
+## 2026-11-30 — Supervisión diaria, eventos en español y CSV de demostración
+
+**Rama:** `claude/laughing-curie-anj1k6`, desde `master` (`bcd5afa`). Sin fusionar. Informe completo: `docs/bitacora/2026-11-30.md`.
+
+- **Supervisión:** 38 pruebas pasan (34 + 4 nuevas), `pip-audit` y `npm audit` limpios, PostgreSQL 16 local correcto y aislamiento entre empresas verificado; producción y Render en `bcd5afa`, sanos.
+- **Hallazgo:** hay 4 ramas diarias sin fusionar (26, 27, 28 y 29-11). Se probaron juntas en una copia temporal: solo hay conflictos triviales (este log y un comentario de `main.py`), y pasan 39 pruebas, que suben a 43 con la mejora de hoy. Orden recomendado: 26 → 27 → 29 → 28.
+- **Mejora:** las descripciones de eventos de alta, edición y borrado pasan al español con concordancia de género («Bodega «Norte» creada»). `event_type` no cambia. Los eventos que ya existen en producción no se tocaron.
+- **Demo:** `docs/comercial/plantillas/demo/` contiene CSV ficticios con errores típicos, verificados con la importación y con la revisión de calidad.
+- **Riesgo nuevo:** producción no envía HSTS. Se recomienda activarlo en Cloudflare.
+- **Comercial:** nuevos competidores identificados: Loggro (ERP con IA) y Odoo. Emprendimiento Digital 2026 exige al menos COP 1.000.000 en ventas: EDITH todavía no cumple ese requisito. Clientes: ninguno. Ingresos: COP 0.
+
 ## 2026-11-25 — Verificación en producción del aviso «Pedir autorización» (PR #38)
 
 Render registró como exitoso el despliegue del commit `bcd5afa` a las 20:24:06 de Bogotá (26 de noviembre a la 01:24:06 UTC). El corte que aplica el panel corresponde a la publicación anterior de la política de privacidad, el **25 de noviembre a las 21:47:36 UTC** (`2026-11-25T21:47:36Z`). [PR #38](https://github.com/miguelate908/aura--intelligence/pull/38) · [Despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dc3ok1d9el5s73aindk0)
@@ -20,7 +43,7 @@ Seguimiento de CORE-001 en la copia de trabajo principal. Estos cambios son loca
 
 **`.venv` principal.** python-jose y ecdsa ya no estaban instalados. Quedaban `rsa` 4.9.1, `pyasn1` 0.6.5 y `six` 1.17.0, que solo había instalado python-jose: ningún paquete los requería y ningún archivo del backend los importaba. Se desinstalaron. Se guardó antes un `pip freeze` por si hacía falta reinstalar algo.
 
-**`backend/.runtime-deps`** (paquetes copiados fuera del `.venv`; ningún script la usa):
+**`backend/.runtime-deps`** (paquetes copiados fuera del `.venv`; ningún script la usa; después se eliminó entera, ver abajo):
 - Se eliminó `jose/` (30 archivos de python-jose 3.5.0).
 - Se eliminaron los restos de la misma instalación: `ecdsa` 0.19.2 (PYSEC-2026-1325), `python_jose-3.5.0.dist-info`, `rsa`, `pyasn1`, `six.py`, sus `.dist-info` y los 6 ejecutables `bin/pyrsa-*.exe`. Antes se comprobó que ningún otro paquete de la carpeta los importaba.
 - `pip-audit --path` encontró `opentelemetry-api` 1.45.1 (CVE-2026-126360). FastAPI 0.162.0 lo requiere de forma obligatoria, así que se actualizó a 1.45.2 con `--no-deps`; su única dependencia, `typing-extensions`, ya estaba. Se quitó el `.dist-info` de 1.45.1 que pip deja al instalar con `--target`.
@@ -36,7 +59,7 @@ Seguimiento de CORE-001 en la copia de trabajo principal. Estos cambios son loca
 | `pytest` del backend con el `.venv` principal | 5 passed |
 | jose, ecdsa, rsa, pyasn1, six en el `.venv` | no se encuentran |
 
-**Pendiente.** La FastAPI de `backend/.runtime-deps` no se pudo probar. Sus binarios, como `_pydantic_core.cp312-win_amd64.pyd`, son para Python 3.12 y el equipo solo tiene 3.11. Al importarla falla `pydantic_core`, un problema que ya existía. Hay que decidir si se regenera la carpeta para 3.11 o se elimina.
+**Carpeta eliminada.** La FastAPI de `backend/.runtime-deps` no se podía cargar: sus binarios, como `_pydantic_core.cp312-win_amd64.pyd`, eran para Python 3.12 y el equipo solo tiene 3.11. Por decisión del usuario, el mismo 2026-11-25 se eliminó la carpeta completa (84 MB, 3.476 archivos). Antes se comprobó que solo contenía paquetes de terceros reinstalables y que ningún script, configuración, Dockerfile ni el `.venv` la referenciaba. Después, las 5 pruebas del backend pasaron con el `.venv` principal y `pip-audit` no encontró vulnerabilidades. Se mantiene `.runtime-deps/` en `backend/.gitignore` para que no se suba por error si se vuelve a crear.
 
 ## 2026-11-25 — Bitácoras antiguas archivadas en `docs/bitacora/`
 

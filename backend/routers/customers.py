@@ -6,7 +6,7 @@ from models import Company, Customer
 from schemas import CustomerCreate, CustomerUpdate
 
 from services.relationships import create_relationship
-from services.events import create_event
+from services.events import create_event, describe_record_event
 from services.records import delete_record, update_record
 from core.security import get_current_user, require_company_access
 from models import User
@@ -68,7 +68,7 @@ def create_customer(
         event_type="customer.created",
         entity_type="customer",
         entity_id=new_customer.id,
-        description=f"Customer '{new_customer.name}' created"
+        description=describe_record_event("customer", new_customer.name, "created")
     )
 
     return new_customer

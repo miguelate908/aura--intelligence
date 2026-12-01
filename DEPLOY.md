@@ -12,7 +12,7 @@
    cp .env.production.example .env.production
    nano .env.production
    ```
-   Cambia **todos** los valores. Para generar claves aleatorias:
+   Configura el dominio y las credenciales. Para generar claves aleatorias:
    ```bash
    python3 -c "import secrets; print(secrets.token_urlsafe(48))"
    ```
@@ -27,6 +27,16 @@
    docker compose -f docker-compose.prod.yml ps
    docker compose -f docker-compose.prod.yml logs -f app
    ```
+
+## Registro público
+
+Docker de producción mantiene las altas cerradas por defecto, incluso con un archivo `.env.production` antiguo que omita `REGISTRATION_ENABLED`. Las cuentas existentes pueden iniciar sesión. Comprueba que `GET /auth/config` devuelve `{"registration_enabled": false}`.
+
+Para abrir las altas de forma explícita, establece `REGISTRATION_ENABLED=true` en `.env.production`. Para cerrarlas de nuevo, usa `false`. Aplica el cambio con el siguiente comando y comprueba el valor en `/auth/config`. Si la variable también está exportada en la terminal, su valor tiene prioridad sobre el archivo.
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d app
+```
 
 ## Contactos que llegan
 - Si configuraste `SMTP_*` y `LEADS_NOTIFY_TO`, recibes un correo por cada contacto.

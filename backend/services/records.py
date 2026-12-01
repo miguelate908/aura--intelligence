@@ -8,7 +8,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from models import Relationship
-from services.events import create_event
+from services.events import create_event, describe_record_event
 
 
 def _get_owned(db: Session, model, record_id: int, company_id: int, not_found: str):
@@ -29,7 +29,7 @@ def update_record(db: Session, model, record_id: int, company_id: int, data: dic
         event_type=f"{entity_type}.updated",
         entity_type=entity_type,
         entity_id=record.id,
-        description=f"{entity_type.capitalize()} '{record.name}' updated",
+        description=describe_record_event(entity_type, record.name, "updated"),
     )
     return record
 
@@ -52,5 +52,5 @@ def delete_record(db: Session, model, record_id: int, company_id: int, entity_ty
         event_type=f"{entity_type}.deleted",
         entity_type=entity_type,
         entity_id=record_id,
-        description=f"{entity_type.capitalize()} '{name}' deleted",
+        description=describe_record_event(entity_type, name, "deleted"),
     )
