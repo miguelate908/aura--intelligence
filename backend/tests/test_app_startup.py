@@ -64,3 +64,32 @@ def test_main_app_starts_without_compiled_site(monkeypatch, tmp_path):
             response = client.get(path)
             assert response.status_code == 404, path
             assert "npm run build" in response.json()["detail"], path
+
+
+def test_health_db_reports_database_state(monkeypatch, tmp_path):
+    main = _load_main(monkeypatch, tmp_path)
+
+    with TestClient(main.app) as client:
+        assert client.get("/health/db").json() == {"status": "ok", "database": "ok"}
+        assert client.get("/api/health/db").status_code == 200
+        # Los monitores de disponibilidad suelen usar HEAD.
+        healthy_head = client.head("/health/db")
+        assert healthy_head.status_code == 200
+        assert healthy_head.content == b""
+
+        class BrokenEngine:
+            def connect(self):
+                raise RuntimeError("sin conexión")
+
+        monkeypatch.setattr(main, "engine", BrokenEngine())
+        response = client.get("/health/db")
+        assert response.status_code == 503
+        assert response.json() == {"status": "error", "database": "unavailable"}
+        # /health (el de Render) sigue respondiendo aunque la base falle.
+        failed_head = client.head("/health/db")
+        assert failed_head.status_code == 503
+        assert failed_head.content == b""
+        live = client.get("/health")
+        assert live.status_code == 200
+        assert live.json() == {"status": "ok"}
+        assert client.head("/health").status_code == 200

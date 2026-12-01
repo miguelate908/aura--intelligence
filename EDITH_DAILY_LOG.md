@@ -23,6 +23,15 @@ Las peticiones se hicieron dentro del entorno temporal, sin publicar puertos ni 
 - **Riesgo nuevo:** producción no envía HSTS. Se recomienda activarlo en Cloudflare.
 - **Comercial:** nuevos competidores identificados: Loggro (ERP con IA) y Odoo. Emprendimiento Digital 2026 exige al menos COP 1.000.000 en ventas: EDITH todavía no cumple ese requisito. Clientes: ninguno. Ingresos: COP 0.
 
+## 2026-11-29 — Supervisión diaria y `/health/db`
+
+**Rama:** `claude/laughing-curie-tgfwki` (sin fusionar). Informe completo: `docs/bitacora/2026-11-29.md`.
+
+- Backend: 35 tests pasan; `pip-audit` y `npm audit` sin vulnerabilidades; el frontend compila. La app funciona contra PostgreSQL 16 local (login, altas, importación, asistente). Producción responde 200 en `/` y `/health`.
+- Mejora: `GET|HEAD /health/db` devuelve 503 si PostgreSQL no responde, para un monitor externo. `/health` (el de Render) no cambia y no consulta la base. `HEAD /` ya no da 405.
+- Sigue pendiente de tu aprobación fijar versiones en `backend/requirements.txt`.
+- Acción comercial propuesta (no enviada): mensaje a contadores sobre el cierre de inventario de diciembre, ofreciendo el Piloto al precio vigente.
+
 ## 2026-11-28 — Supervisión diaria y `HEAD` para monitores de disponibilidad
 
 **Rama:** `claude/laughing-curie-fkccjx`, desde `master` (`bcd5afa`, PR #38). No está fusionada.
