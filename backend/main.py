@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 from database import engine, Base, SessionLocal
 from core.migrations import ensure_demo_request_columns
 from core.security import get_current_user
@@ -116,6 +117,18 @@ def root():
 @app.api_route("/health", methods=["GET", "HEAD"])
 def health():
     return {"status": "ok"}
+
+
+@app.api_route("/health/db", methods=["GET", "HEAD"])
+def health_db():
+    # Para un monitor externo de disponibilidad: 503 si PostgreSQL no responde.
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:
+        logging.getLogger(__name__).exception("La base de datos no responde en /health/db")
+        return JSONResponse(status_code=503, content={"status": "error", "database": "unavailable"})
+    return {"status": "ok", "database": "ok"}
 
 
 # Rutas de React (recargar la página en ellas debe seguir mostrando el sitio).
