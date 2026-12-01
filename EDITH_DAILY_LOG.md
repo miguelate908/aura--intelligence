@@ -1,5 +1,18 @@
 # EDITH — Registro diario
 
+## 2026-12-01 — Despliegue de `09c6d6e` y verificación de salud en producción
+
+Render completó el despliegue del commit `09c6d6e` de `master` ([PR #45](https://github.com/miguelate908/aura--intelligence/pull/45)) el 1 de diciembre de 2026 a las 17:59:58 en Bogotá (22:59:58 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dc7l2g4ipgvc73e8lp2g)
+
+Tras el despliegue se hicieron cuatro peticiones de solo lectura a `www.edith-intelligence.com`. La base de datos estaba disponible durante la comprobación.
+
+| Método | Ruta | Estado HTTP | Cuerpo de la respuesta |
+|---|---|---|---|
+| GET | `/health/db` | 200 | `{"status":"ok","database":"ok"}` |
+| HEAD | `/health/db` | 200 | Vacío |
+| GET | `/health` | 200 | `{"status":"ok"}` |
+| HEAD | `/health` | 200 | Vacío |
+
 ## 2026-11-30 — CORE-002: registro y acceso con contenedores reales
 
 Se verificó el commit `02bdefb` del [PR #43](https://github.com/miguelate908/aura--intelligence/pull/43) en un ejecutor temporal de GitHub Actions. Se levantaron la API y PostgreSQL 16 con `docker-compose.prod.yml`, una base nueva y datos ficticios. Se omitió `REGISTRATION_ENABLED` para probar el valor predeterminado.
