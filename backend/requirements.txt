@@ -1,9 +1,17 @@
-fastapi
-uvicorn[standard]
-sqlalchemy<2.1
-psycopg2-binary
-python-dotenv
-pydantic
-PyJWT>=2.15.1,<3
-passlib[bcrypt]
-bcrypt<4.1
+# Versiones exactas: cada despliegue en Render y cada imagen Docker instala lo mismo
+# que se probó. Antes, sin fijar, cada build tomaba la última versión publicada
+# (FastAPI pasó de 0.162 a 0.165 en una semana) y un cambio incompatible podía
+# llegar a producción sin pasar por las pruebas.
+#
+# Para actualizar: cambia la versión aquí, instala requirements-dev.txt en un venv
+# limpio y ejecuta pytest, pip check y pip-audit -r requirements-dev.txt.
+# Auditadas el 2026-12-01 con Python 3.11: sin vulnerabilidades conocidas.
+fastapi==0.165.0
+uvicorn[standard]==0.55.0
+sqlalchemy==2.0.58
+psycopg2-binary==2.9.13
+python-dotenv==1.2.4
+pydantic==2.14.4
+PyJWT==2.15.1
+passlib[bcrypt]==1.9.5
+bcrypt==4.0.1
