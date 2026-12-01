@@ -6,7 +6,7 @@ from models import Company, Warehouse
 from schemas import WarehouseCreate, WarehouseUpdate
 
 from services.relationships import create_relationship
-from services.events import create_event
+from services.events import create_event, describe_record_event
 from services.records import delete_record, update_record
 from core.security import get_current_user, require_company_access
 from models import User
@@ -67,7 +67,7 @@ def create_warehouse(
         event_type="warehouse.created",
         entity_type="warehouse",
         entity_id=new_warehouse.id,
-        description=f"Warehouse '{new_warehouse.name}' created"
+        description=describe_record_event("warehouse", new_warehouse.name, "created")
     )
 
     return new_warehouse

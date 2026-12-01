@@ -6,7 +6,7 @@ from models import Company, Product
 from schemas import ProductCreate, ProductUpdate
 
 from services.relationships import create_relationship
-from services.events import create_event
+from services.events import create_event, describe_record_event
 from services.records import delete_record, update_record
 from core.security import get_current_user, require_company_access
 from models import User
@@ -68,7 +68,7 @@ def create_product(
         event_type="product.created",
         entity_type="product",
         entity_id=new_product.id,
-        description=f"Product '{new_product.name}' created"
+        description=describe_record_event("product", new_product.name, "created")
     )
 
     return new_product
