@@ -30,4 +30,25 @@ jobs:
       - name: Install test dependencies
         run: python -m pip install -r requirements-dev.txt
       - name: Run authentication tests
-        run: python -m pytest -v tests/test_jwt_tokens.py tests/test_auth_tenant_isolation.py
+        run: python -m pytest -W error -v tests/test_jwt_tokens.py tests/test_auth_tenant_isolation.py
+      - name: Verify registration and existing accounts in production Compose
+        working-directory: .
+        run: |
+          set -eu
+          unset REGISTRATION_ENABLED DATABASE_URL
+          export COMPOSE_PROJECT_NAME="core003-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          export COMPOSE_FILE=docker-compose.prod.yml
+          umask 077
+          db_password=$(openssl rand -hex 24)
+          cat > .env.production <<EOF
+          DOMAIN=localhost
+          DB_NAME=core003
+          DB_USER=core003
+          DB_PASSWORD=$db_password
+          DATABASE_URL=postgresql://core003:$db_password@db:5432/core003
+          JWT_SECRET_KEY=$(openssl rand -hex 64)
+          EOF
+          compose() { docker compose --env-file .env.production "$@"; }
+          trap 'compose down --volumes --remove-orphans' EXIT
+          compose up --build --detach app
+          compose exec -T app python - < .github/scripts/check_compose_auth.py
