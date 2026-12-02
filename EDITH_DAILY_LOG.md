@@ -1,5 +1,37 @@
 # EDITH — Registro diario
 
+## 2026-12-01 — Despliegue de `49bcba6`: módulo de inventario en producción
+
+El [PR #55](https://github.com/miguelate908/aura--intelligence/pull/55) se fusionó en `master` como `49bcba6` el 1 de diciembre de 2026 a las 21:18:32 en Bogotá (02:18:32 UTC del 2 de diciembre). Trae el módulo de inventario rescatado de la rama local `wip/inventario` (`6b8850a`, 30-11):
+
+- el modelo `Inventory`, con existencias únicas por producto y bodega;
+- `GET /inventory` y `POST /inventory`, solo con datos de la empresa de la sesión;
+- la validación de `InventoryCreate`;
+- la página `/app/inventory`, con su enlace en el menú.
+
+Se descartaron los cambios obsoletos de esa rama en `main.py`, `Dockerfile`, Vite, `package.json`, `package-lock.json` y `backend/static/`. Pasan 48 pruebas, 4 de ellas nuevas de inventario.
+
+Render lo desplegó automáticamente en 1 min 2 s y es el despliegue activo del servicio. El log no muestra errores y termina con «Application startup complete» y «Your service is live»: la tabla `inventory`, que crea `create_all`, no impidió el arranque.
+
+Con ese despliegue ya activo, a las 21:20:30 en Bogotá (02:20:30 UTC) se hicieron estas peticiones a `www.edith-intelligence.com`:
+
+| Método | Ruta | Estado HTTP | Respuesta |
+|---|---|---|---|
+| GET | `/health` | 200 | `{"status":"ok"}` |
+| HEAD | `/health` | 200 | Vacío |
+| GET | `/health/db` | 200 | `{"status":"ok","database":"ok"}` |
+| HEAD | `/health/db` | 200 | Vacío |
+| GET | `/inventory` sin sesión | 401 | `{"detail":"Autenticación requerida o token inválido"}` |
+| GET | `/api/inventory` sin sesión | 401 | `{"detail":"Autenticación requerida o token inválido"}` |
+| POST | `/inventory` sin sesión | 401 | Rechazada sin guardar nada |
+| GET | `/app/inventory` | 200 | Página del sitio (`text/html`) |
+
+HSTS sigue presente (`max-age=15552000`).
+
+**Sin probar:** el uso con sesión (guardar existencias, la tabla, las tarjetas «Unidades en inventario» y «Con stock bajo» del panel) y el borrado en cascada de existencias al eliminar un producto o una bodega en PostgreSQL. Tampoco se registra todavía un evento en el historial al guardar existencias.
+
+**Ramas:** se borraron `feat/inventario` (PR #55), en GitHub y en local, y `wip/inventario`, que era solo local; su router y su página están idénticos en `master`. Ya no queda ninguna rama sin fusionar.
+
 ## 2026-12-01 — Despliegue de `799e008`: resumen del panel en producción y limpieza de ramas
 
 El [PR #52](https://github.com/miguelate908/aura--intelligence/pull/52) se fusionó en `master` como `799e008` el 1 de diciembre de 2026 a las 20:55:28 en Bogotá (01:55:28 UTC del 2 de diciembre). Trae `GET /summary/`, el commit del 27-11 de `claude/laughing-curie-oo3vhz` que nunca tuvo PR, aplicado sobre el `master` actual. Render lo desplegó automáticamente en 57,6 s y es el despliegue activo del servicio.
