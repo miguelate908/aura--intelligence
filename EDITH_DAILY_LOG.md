@@ -28,7 +28,9 @@ HSTS sigue presente (`max-age=15552000`).
 
 **Antes de este PR:** el registro del inventario (PR #56, `2d4689f`) quedó en `live` en 52,2 s, con `/health` y `/health/db` en 200 a las 02:45:27 UTC.
 
-**Ramas:** se borraron, en GitHub y en local, `docs/despliegue-inventario` (PR #56) y `feat/evento-inventario` (PR #57), tras comprobar que coincidían con lo fusionado. No queda ninguna rama sin fusionar.
+**Ramas:** se borraron, en GitHub y en local, `docs/despliegue-inventario` (PR #56) y `feat/evento-inventario` (PR #57), tras comprobar que coincidían con lo fusionado.
+
+**Después de este registro:** el PR #58 (`8839ec2`), que añadía esta entrada, quedó en `live` en 58,4 s, con `/health` y `/health/db` en 200 y `/inventory` sin sesión en 401 a las 03:11:28 UTC. Después se borró también su rama, `docs/despliegue-evento-inventario`, en GitHub y en local, tras comprobar que coincidía con lo fusionado y no tenía PR abierto. No queda ninguna rama sin fusionar.
 
 ## 2026-12-01 — Despliegue de `49bcba6`: módulo de inventario en producción
 
