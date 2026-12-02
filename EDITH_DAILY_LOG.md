@@ -1,5 +1,22 @@
 # EDITH — Registro diario
 
+## 2026-12-01 — Despliegue de `85fbdf4`: versiones fijas del backend en producción
+
+El [PR #48](https://github.com/miguelate908/aura--intelligence/pull/48) se fusionó en `master` como `85fbdf4` el 1 de diciembre de 2026 a las 20:23:43 en Bogotá (01:23:43 UTC del 2 de diciembre). Render lo desplegó automáticamente: el build duró 46,9 s, el log termina con "Your service is live" y es el despliegue activo del servicio. [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dc7n68e7bikc73fmamgg)
+
+El log del build muestra que se instalaron exactamente las versiones fijadas en `backend/requirements.txt`: fastapi 0.165.0, uvicorn 0.55.0, sqlalchemy 2.0.58, psycopg2-binary 2.9.13, python-dotenv 1.2.4, pydantic 2.14.4, PyJWT 2.15.1, passlib 1.9.5 y bcrypt 4.0.1.
+
+Con ese despliegue ya activo, a las 20:25:02 en Bogotá (01:25:02 UTC) se hicieron cuatro peticiones de solo lectura a `www.edith-intelligence.com`:
+
+| Método | Ruta | Estado HTTP | Cuerpo de la respuesta |
+|---|---|---|---|
+| GET | `/health` | 200 | `{"status":"ok"}` |
+| HEAD | `/health` | 200 | Vacío |
+| GET | `/health/db` | 200 | `{"status":"ok","database":"ok"}` |
+| HEAD | `/health/db` | 200 | Vacío |
+
+La rama original `claude/laughing-curie-6r92ib` queda sustituida por el PR #48.
+
 ## 2026-12-01 — Despliegue de `09c6d6e` y verificación de salud en producción
 
 Render completó el despliegue del commit `09c6d6e` de `master` ([PR #45](https://github.com/miguelate908/aura--intelligence/pull/45)) el 1 de diciembre de 2026 a las 17:59:58 en Bogotá (22:59:58 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dc7l2g4ipgvc73e8lp2g)
