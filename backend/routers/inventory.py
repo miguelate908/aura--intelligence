@@ -6,6 +6,7 @@ from core.security import get_current_user
 from database import get_db
 from models import Inventory, Product, User, Warehouse
 from schemas import InventoryCreate
+from services.events import create_event, describe_inventory_event
 
 
 router = APIRouter(
@@ -71,7 +72,18 @@ def save_inventory(
     item.minimum_quantity = payload.minimum_quantity
 
     try:
-        db.commit()
+        # flush da id a una fila nueva; create_event confirma existencias y evento en un solo commit.
+        db.flush()
+        create_event(
+            db=db,
+            company_id=user.company_id,
+            event_type="inventory.created" if created else "inventory.updated",
+            entity_type="inventory",
+            entity_id=item.id,
+            description=describe_inventory_event(
+                product.name, warehouse.name, payload.quantity, payload.minimum_quantity, created
+            ),
+        )
         db.refresh(item)
     except IntegrityError:
         db.rollback()

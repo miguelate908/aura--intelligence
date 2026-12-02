@@ -81,3 +81,34 @@ def test_rejects_negative_quantities_and_invalid_ids():
     ):
         assert client.post("/inventory", headers=a, json=payload).status_code == 422, payload
     assert client.get("/inventory", headers=a).json() == []
+
+
+def _inventory_events(headers):
+    return [e for e in client.get("/events/", headers=headers).json() if e["entity_type"] == "inventory"]
+
+
+def test_saving_inventory_records_an_event_for_the_company():
+    a, product, warehouse = _company("Empresa A", "inv-a4@example.com", "A1")
+    b, _, _ = _company("Empresa B", "inv-b4@example.com", "B1", company_id=2)
+
+    first = client.post("/inventory", headers=a, json={"product_id": product, "warehouse_id": warehouse, "quantity": 10, "minimum_quantity": 3}).json()
+    client.post("/inventory", headers=a, json={"product_id": product, "warehouse_id": warehouse, "quantity": 2, "minimum_quantity": 3})
+
+    events = {e["event_type"]: e for e in _inventory_events(a)}
+    assert set(events) == {"inventory.created", "inventory.updated"}
+    assert events["inventory.created"]["description"] == "Existencias de «Producto A1» en «Bodega Empresa A» registradas: 10 (mínimo 3)"
+    assert events["inventory.updated"]["description"] == "Existencias de «Producto A1» en «Bodega Empresa A» actualizadas: 2 (mínimo 3)"
+    assert all(e["entity_id"] == first["id"] for e in events.values())
+
+    assert _inventory_events(b) == []
+
+
+def test_rejected_saves_record_no_event():
+    a, product, warehouse = _company("Empresa A", "inv-a5@example.com", "A1")
+    b, product_b, _ = _company("Empresa B", "inv-b5@example.com", "B1", company_id=2)
+
+    assert client.post("/inventory", headers=a, json={"product_id": product, "warehouse_id": warehouse, "quantity": -1}).status_code == 422
+    assert client.post("/inventory", headers=a, json={"product_id": product_b, "warehouse_id": warehouse}).status_code == 404
+
+    assert _inventory_events(a) == []
+    assert _inventory_events(b) == []
