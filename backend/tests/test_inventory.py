@@ -1,0 +1,83 @@
+"""Inventario: existencias por producto y bodega, solo de la empresa con sesión."""
+import os
+
+os.environ["DATABASE_URL"] = "sqlite://"
+
+import test_auth_tenant_isolation as base
+from test_auth_tenant_isolation import client, register
+from routers import inventory
+
+if not any(getattr(r, "path", "").startswith("/inventory") for r in base.app.routes):
+    base.app.include_router(inventory.router)
+
+
+def setup_function():
+    os.environ["DISABLE_RATE_LIMIT"] = "1"
+    base.setup_function()
+
+
+def teardown_function():
+    os.environ.pop("DISABLE_RATE_LIMIT", None)
+
+
+def _company(name: str, email: str, sku: str, company_id: int = 1):
+    headers = {"Authorization": f"Bearer {register(name, email)}"}
+    product = client.post("/products/", headers=headers, json={"company_id": company_id, "sku": sku, "name": f"Producto {sku}", "price": 1})
+    warehouse = client.post("/warehouses/", headers=headers, json={"company_id": company_id, "name": f"Bodega {name}"})
+    assert product.status_code == 200 and warehouse.status_code == 200
+    return headers, product.json()["id"], warehouse.json()["id"]
+
+
+def test_inventory_requires_session():
+    assert client.get("/inventory").status_code == 401
+    assert client.post("/inventory", json={"product_id": 1, "warehouse_id": 1}).status_code == 401
+
+
+def test_save_creates_then_updates_without_duplicates():
+    a, product, warehouse = _company("Empresa A", "inv-a@example.com", "A1")
+
+    first = client.post("/inventory", headers=a, json={"product_id": product, "warehouse_id": warehouse, "quantity": 10, "minimum_quantity": 3})
+    assert first.status_code == 201, first.text
+    assert first.json()["created"] is True
+
+    second = client.post("/inventory", headers=a, json={"product_id": product, "warehouse_id": warehouse, "quantity": 2, "minimum_quantity": 3})
+    assert second.status_code == 201, second.text
+    assert second.json()["created"] is False
+    assert second.json()["id"] == first.json()["id"]
+
+    rows = client.get("/inventory", headers=a).json()
+    assert len(rows) == 1
+    assert rows[0]["quantity"] == 2 and rows[0]["minimum_quantity"] == 3
+    assert rows[0]["product_name"] == "Producto A1" and rows[0]["warehouse_name"] == "Bodega Empresa A"
+
+
+def test_each_company_sees_and_writes_only_its_own_inventory():
+    a, product_a, warehouse_a = _company("Empresa A", "inv-a2@example.com", "A1")
+    b, product_b, warehouse_b = _company("Empresa B", "inv-b2@example.com", "B1", company_id=2)
+    assert client.post("/inventory", headers=a, json={"product_id": product_a, "warehouse_id": warehouse_a, "quantity": 5}).status_code == 201
+
+    assert client.get("/inventory", headers=b).json() == []
+
+    # B no puede usar el producto ni la bodega de A, ni mezclarlos con los suyos.
+    for payload in (
+        {"product_id": product_a, "warehouse_id": warehouse_a},
+        {"product_id": product_a, "warehouse_id": warehouse_b},
+        {"product_id": product_b, "warehouse_id": warehouse_a},
+    ):
+        response = client.post("/inventory", headers=b, json={**payload, "quantity": 99})
+        assert response.status_code == 404, payload
+
+    rows_a = client.get("/inventory", headers=a).json()
+    assert len(rows_a) == 1 and rows_a[0]["quantity"] == 5
+
+
+def test_rejects_negative_quantities_and_invalid_ids():
+    a, product, warehouse = _company("Empresa A", "inv-a3@example.com", "A1")
+    for payload in (
+        {"product_id": product, "warehouse_id": warehouse, "quantity": -1},
+        {"product_id": product, "warehouse_id": warehouse, "minimum_quantity": -1},
+        {"product_id": 0, "warehouse_id": warehouse},
+        {"product_id": product, "warehouse_id": 0},
+    ):
+        assert client.post("/inventory", headers=a, json=payload).status_code == 422, payload
+    assert client.get("/inventory", headers=a).json() == []

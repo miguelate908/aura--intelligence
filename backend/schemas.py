@@ -45,10 +45,10 @@ class WarehouseUpdate(BaseModel):
 
 
 class InventoryCreate(BaseModel):
-    product_id: int
-    warehouse_id: int
-    quantity: int = 0
-    minimum_quantity: int = 0
+    product_id: int = Field(gt=0)
+    warehouse_id: int = Field(gt=0)
+    quantity: int = Field(default=0, ge=0)
+    minimum_quantity: int = Field(default=0, ge=0)
 
 
 class OrderCreate(BaseModel):
