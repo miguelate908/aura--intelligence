@@ -18,6 +18,12 @@ def describe_record_event(entity_type: str, name: str, action: str) -> str:
     return f"{label} «{name}» {_ACTIONS[action]}{ending}"
 
 
+def describe_inventory_event(product: str, warehouse: str, quantity: int, minimum: int, created: bool) -> str:
+    """Ej.: "Existencias de «Tornillo» en «Norte» registradas: 10 (mínimo 3)"."""
+    action = "registradas" if created else "actualizadas"
+    return f"Existencias de «{product}» en «{warehouse}» {action}: {quantity} (mínimo {minimum})"
+
+
 def create_event(
     db: Session,
     company_id: int,
