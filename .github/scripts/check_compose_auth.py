@@ -25,8 +25,8 @@ def request(path, expected, payload=None, token=None):
         response = error
     with response:
         if response.status != expected:
-            raise AssertionError(f"{req.method} {path}: expected {expected}, got {response.status}")
-        print(f"{req.method} {path}: {response.status}")
+            raise AssertionError(f"{req.get_method()} {path}: expected {expected}, got {response.status}")
+        print(f"{req.get_method()} {path}: {response.status}")
         return json.load(response)
 
 
