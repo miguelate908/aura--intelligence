@@ -1,5 +1,21 @@
 # EDITH — Registro diario
 
+## 2026-12-01 — Borrado automático de ramas al fusionar un PR
+
+El 1 de diciembre de 2026, hacia las 22:20 en Bogotá (03:20 UTC del 2 de diciembre), se activó en GitHub la opción del repositorio «Automatically delete head branches» (`delete_branch_on_merge`). Antes estaba desactivada. El cambio se hizo por la API de GitHub y se comprobó con una segunda consulta.
+
+**Por qué:** cada PR de documentación dejaba una rama que había que borrar a mano, y anotar ese borrado en la bitácora abría otro PR con otra rama más.
+
+**Qué cambia:**
+
+- Al fusionar un PR, GitHub borra su rama al momento.
+- Una rama borrada así se puede restaurar con «Restore branch» desde el propio PR.
+- Las copias locales de las ramas no se borran solas; hay que quitarlas con `git branch -D` o `git fetch --prune`.
+
+**Primera comprobación:** el [PR #59](https://github.com/miguelate908/aura--intelligence/pull/59) (`27606a8`), fusionado a las 03:21:20 UTC, fue el primero con la opción activa. Su rama, `docs/borrado-rama-evento`, desapareció de GitHub sin intervención y su copia local se borró a mano. Render lo desplegó en 46,5 s y quedó en `live`. A las 03:22:26 UTC, `/health` y `/health/db` respondían 200, `/inventory` sin sesión respondía 401 y HSTS seguía presente.
+
+No queda ninguna rama sin fusionar, ni en GitHub ni en local.
+
 ## 2026-12-01 — Despliegue de `198f882`: evento al guardar existencias de inventario
 
 El [PR #57](https://github.com/miguelate908/aura--intelligence/pull/57) se fusionó en `master` como `198f882` el 1 de diciembre de 2026 a las 22:05:22 en Bogotá (03:05:22 UTC del 2 de diciembre). Era lo pendiente del módulo de inventario:
