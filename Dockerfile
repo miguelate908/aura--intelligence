@@ -11,7 +11,8 @@ FROM python:3.11-slim
 ENV PYTHONUNBUFFERED=1
 WORKDIR /srv/backend
 COPY backend/requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+ENV PATH="/opt/venv/bin:$PATH"
+RUN python -m venv /opt/venv && python -m pip install --no-cache-dir -r requirements.txt
 COPY backend/ ./
 # vite.config.ts compila en ../backend/static, que en esta etapa es /backend/static.
 # main.py sirve el sitio desde backend/static, que no se guarda en git ni entra al contexto (.dockerignore).
