@@ -112,3 +112,43 @@ def test_rejected_saves_record_no_event():
 
     assert _inventory_events(a) == []
     assert _inventory_events(b) == []
+
+
+def _ask(headers, message: str):
+    response = client.post("/assistant/chat", headers=headers, json={"message": message})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_assistant_lists_low_stock_only_for_own_company():
+    a, product, warehouse = _company("Empresa A", "inv-asis-a@example.com", "A1")
+    other = client.post("/products/", headers=a, json={"company_id": 1, "sku": "A2", "name": "Producto A2", "price": 1}).json()["id"]
+    b, product_b, warehouse_b = _company("Empresa B", "inv-asis-b@example.com", "B1", company_id=2)
+
+    assert _ask(a, "¿Qué productos tienen stock bajo?")["reply"].startswith("Todavía no has registrado existencias")
+
+    for payload in (
+        {"product_id": product, "warehouse_id": warehouse, "quantity": 0, "minimum_quantity": 2},
+        {"product_id": other, "warehouse_id": warehouse, "quantity": 50, "minimum_quantity": 5},
+    ):
+        assert client.post("/inventory", headers=a, json=payload).status_code == 201
+    assert client.post("/inventory", headers=b, json={"product_id": product_b, "warehouse_id": warehouse_b, "quantity": 1, "minimum_quantity": 9}).status_code == 201
+
+    answer = _ask(a, "¿Qué productos tienen stock bajo?")
+    assert answer["intent"] == "inventory"
+    assert "1 de 2" in answer["reply"]
+    assert "Producto A1 en Bodega Empresa A: 0 (agotado) · mínimo 2" in answer["reply"]
+    assert "Producto A2" not in answer["reply"] and "B1" not in answer["reply"]
+
+    assert "1 de 2" in _ask(a, "¿Cuántos productos están agotados?")["reply"]
+    assert _ask(b, "revisa mi inventario")["reply"].count("Producto B1") == 1
+
+
+def test_assistant_reports_when_all_stock_is_above_minimum():
+    a, product, warehouse = _company("Empresa A", "inv-asis-ok@example.com", "A1")
+    assert client.post("/inventory", headers=a, json={"product_id": product, "warehouse_id": warehouse, "quantity": 8, "minimum_quantity": 3}).status_code == 201
+    answer = _ask(a, "existencias")
+    assert answer["intent"] == "inventory"
+    assert answer["reply"] == "Todas tus existencias (1 registro(s)) están por encima del mínimo."
+    # Las bodegas siguen respondiendo con su propia intención.
+    assert _ask(a, "¿Qué bodegas tengo?")["intent"] == "warehouses"
