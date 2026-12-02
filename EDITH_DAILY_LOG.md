@@ -1,5 +1,29 @@
 # EDITH — Registro diario
 
+## 2026-12-01 — Despliegue de `799e008`: resumen del panel en producción y limpieza de ramas
+
+El [PR #52](https://github.com/miguelate908/aura--intelligence/pull/52) se fusionó en `master` como `799e008` el 1 de diciembre de 2026 a las 20:55:28 en Bogotá (01:55:28 UTC del 2 de diciembre). Trae `GET /summary/`, el commit del 27-11 de `claude/laughing-curie-oo3vhz` que nunca tuvo PR, aplicado sobre el `master` actual. Render lo desplegó automáticamente en 57,6 s y es el despliegue activo del servicio.
+
+Con ese despliegue ya activo, a las 20:57:48 en Bogotá (01:57:48 UTC) se hicieron estas peticiones de solo lectura a `www.edith-intelligence.com`:
+
+| Método | Ruta | Estado HTTP | Cuerpo de la respuesta |
+|---|---|---|---|
+| GET | `/health` | 200 | `{"status":"ok"}` |
+| HEAD | `/health` | 200 | Vacío |
+| GET | `/health/db` | 200 | `{"status":"ok","database":"ok"}` |
+| HEAD | `/health/db` | 200 | Vacío |
+| GET | `/summary/` sin sesión | 401 | `{"detail":"Autenticación requerida o token inválido"}` |
+| GET | `/api/summary/` sin sesión | 401 | `{"detail":"Autenticación requerida o token inválido"}` |
+
+`/summary/` está protegido igual que `/customers/`, y HSTS sigue presente (`max-age=15552000`). No se probó la respuesta con sesión (conteos y actividad reciente en el panel).
+
+**Limpieza de ramas:** se borraron en GitHub las ramas de los PR fusionados hoy (#47 a #51) y dos ramas antiguas sin fusionar:
+
+- `claude/laughing-curie-700g4h` (26-11): su revisión de calidad de datos ya había llegado con el PR #47.
+- `claude/laughing-curie-oo3vhz` (27-11): su código llegó con el PR #52.
+
+Ya no queda ninguna rama sin fusionar en GitHub. Solo sigue `wip/inventario`, que es local e incompleta: su página llama a `/inventory`, que todavía no existe en el backend.
+
 ## 2026-12-01 — Despliegue de `6e115f2`: HSTS activo en producción
 
 El [PR #50](https://github.com/miguelate908/aura--intelligence/pull/50) se fusionó en `master` como `6e115f2` el 1 de diciembre de 2026 a las 20:41:46 en Bogotá (01:41:46 UTC del 2 de diciembre). Render lo desplegó automáticamente en 55,4 s y es el despliegue activo del servicio.
