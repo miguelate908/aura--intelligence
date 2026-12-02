@@ -1,5 +1,16 @@
 # EDITH — Registro diario
 
+## 2026-12-02 — Despliegue de `4a519f8` en Render
+
+Render completó el despliegue del commit `4a519f8` de `master` el 2 de diciembre a las 09:36:56, hora de Bogotá (14:36:56 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dc82pjhsrm7s73attrm0).
+
+Tras el despliegue se verificaron ambas rutas en producción mediante solicitudes de solo lectura.
+
+| Ruta | GET | HEAD |
+|---|---|---|
+| `/health` | 200 OK | 200 OK |
+| `/health/db` | 200 OK | 200 OK |
+
 ## 2026-12-01 — Borrado automático de ramas al fusionar un PR
 
 El 1 de diciembre de 2026, hacia las 22:20 en Bogotá (03:20 UTC del 2 de diciembre), se activó en GitHub la opción del repositorio «Automatically delete head branches» (`delete_branch_on_merge`). Antes estaba desactivada. El cambio se hizo por la API de GitHub y se comprobó con una segunda consulta.
