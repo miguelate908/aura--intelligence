@@ -1,5 +1,16 @@
 # EDITH — Registro diario
 
+## 2026-12-02 — Despliegue de `240a433` en Render
+
+Render completó el despliegue del commit `240a433` de `master` el 2 de diciembre a las 09:44:41, hora de Bogotá (14:44:41 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dc82t640916s739vb5cg).
+
+Tras el despliegue se comprobaron las dos rutas de salud en producción.
+
+| Ruta | GET | HEAD |
+|---|---|---|
+| `/health` | 200 OK | 200 OK |
+| `/health/db` | 200 OK | 200 OK |
+
 ## 2026-12-02 — Despliegue de `4a519f8` en Render
 
 Render completó el despliegue del commit `4a519f8` de `master` el 2 de diciembre a las 09:36:56, hora de Bogotá (14:36:56 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dc82pjhsrm7s73attrm0).
