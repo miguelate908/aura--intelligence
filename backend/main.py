@@ -102,6 +102,11 @@ async def strip_api_prefix_and_headers(request: Request, call_next):
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    # HSTS solo sobre HTTPS (en Render llega como https gracias a --proxy-headers); en local
+    # por HTTP no se envía. 6 meses, sin includeSubDomains ni preload: hay subdominios en
+    # los DNS de Wix que no controla esta app, y salir de la lista de preload tarda meses.
+    if request.url.scheme == "https":
+        response.headers.setdefault("Strict-Transport-Security", "max-age=15552000")
     return response
 
 

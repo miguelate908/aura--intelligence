@@ -93,3 +93,19 @@ def test_health_db_reports_database_state(monkeypatch, tmp_path):
         assert live.status_code == 200
         assert live.json() == {"status": "ok"}
         assert client.head("/health").status_code == 200
+
+
+def test_hsts_only_over_https(monkeypatch, tmp_path):
+    # En Render la petición llega como https (uvicorn --proxy-headers); en local por HTTP
+    # no debe enviarse HSTS, o el navegador forzaría HTTPS en localhost.
+    (tmp_path / "static").mkdir()
+    (tmp_path / "static" / "index.html").write_text("<!doctype html><p>EDITH</p>", encoding="utf-8")
+    main = _load_main(monkeypatch, tmp_path)
+
+    with TestClient(main.app, base_url="https://testserver") as client:
+        for path in ("/", "/health"):
+            assert client.get(path).headers["strict-transport-security"] == "max-age=15552000", path
+        assert client.head("/health").headers["strict-transport-security"] == "max-age=15552000"
+
+    with TestClient(main.app, base_url="http://testserver") as client:
+        assert "strict-transport-security" not in client.get("/health").headers
