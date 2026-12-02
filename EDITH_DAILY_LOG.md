@@ -1,5 +1,24 @@
 # EDITH — Registro diario
 
+## 2026-12-01 — Despliegue de `6e115f2`: HSTS activo en producción
+
+El [PR #50](https://github.com/miguelate908/aura--intelligence/pull/50) se fusionó en `master` como `6e115f2` el 1 de diciembre de 2026 a las 20:41:46 en Bogotá (01:41:46 UTC del 2 de diciembre). Render lo desplegó automáticamente en 55,4 s y es el despliegue activo del servicio.
+
+Con ese despliegue ya activo, a las 20:43:04 en Bogotá (01:43:04 UTC) se hicieron estas peticiones de solo lectura a `www.edith-intelligence.com`:
+
+| Método | Ruta | Estado HTTP | Cuerpo de la respuesta | `Strict-Transport-Security` |
+|---|---|---|---|---|
+| GET | `/health` | 200 | `{"status":"ok"}` | `max-age=15552000` |
+| HEAD | `/health` | 200 | Vacío | `max-age=15552000` |
+| GET | `/health/db` | 200 | `{"status":"ok","database":"ok"}` | `max-age=15552000` |
+| HEAD | `/health/db` | 200 | Vacío | `max-age=15552000` |
+| GET | `/` | 200 | Página del sitio | `max-age=15552000` |
+| HEAD | `/` | 200 | Vacío | `max-age=15552000` |
+
+`X-Content-Type-Options: nosniff` sigue presente.
+
+**Hueco conocido:** `https://edith-intelligence.com/`, sin `www`, responde 301 hacia `www` sin HSTS, porque esa redirección la hace Render antes de llegar a la app. Solo queda sin proteger la primera visita escrita como `http://edith-intelligence.com`; al llegar a `www` el navegador recibe la cabecera. Cubrirlo exigiría `preload` o gestionar los DNS fuera de Wix, y por ahora no se recomienda.
+
 ## 2026-12-01 — HSTS en la app: el dominio no pasa por la cuenta de Cloudflare
 
 La entrada de supervisión del 01-12 recomendaba activar HSTS en Cloudflare. Al intentarlo se comprobó que no es posible:
