@@ -11,3 +11,5 @@ Informes de las rutinas diarias que se guardaron en ramas que nunca se fusionaro
 Son informes históricos. Describen el estado del proyecto en su fecha (ramas, número de pruebas, marca AURA) y no se actualizan. El registro vigente es `EDITH_DAILY_LOG.md`.
 
 Los informes del 22-11 y del 23-11, enlazados desde `EDITH_DAILY_LOG.md`, están en commits que ya no pertenecen a ninguna rama y no se recuperaron aquí.
+
+Desde el 2026-11-30 las rutinas diarias guardan aquí su informe en la propia rama del día (`2026-11-30.md`, `2026-12-01.md`).

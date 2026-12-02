@@ -13,6 +13,16 @@ Tras el despliegue se hicieron cuatro peticiones de solo lectura a `www.edith-in
 | GET | `/health` | 200 | `{"status":"ok"}` |
 | HEAD | `/health` | 200 | Vacío |
 
+## 2026-12-01 — Supervisión diaria y versiones fijas de dependencias
+
+**Rama:** creada en `claude/laughing-curie-6r92ib` desde `master` (`39e5e67`) y llevada a `chore/fijar-versiones-backend` sobre el `master` actual. Con el `master` actual pasan 41 pruebas. El informe completo está en `docs/bitacora/2026-12-01.md`.
+
+- **Supervisión:** pasan 38 pruebas. `pip-audit`, `pip check` y `npm audit` no encuentran problemas. Con PostgreSQL 16 local funcionan el registro, el login, la importación y el asistente, y se mantiene el aislamiento entre empresas. Producción y Render están en `39e5e67` y responden bien.
+- **Hallazgo:** las 4 ramas del 26 al 29-11 llevan 6 días sin fusionar. Sin la del 26-11, el asistente de producción no hace la revisión de calidad de datos que usa la demo. Orden recomendado: 26 → 27 → 29 → 28.
+- **Mejora:** `backend/requirements.txt` y `requirements-dev.txt` fijan con `==` las versiones auditadas hoy. Antes, cada build de Render instalaba la última versión publicada: FastAPI pasó de 0.162 a 0.165 desde el 25-11. Las 38 pruebas pasan y no hay vulnerabilidades conocidas.
+- **Riesgo vigente:** producción sigue sin HSTS. Se recomienda activarlo en Cloudflare.
+- **Comercial:** diciembre es el mes con más errores de cierre (Sovos Saphety). Una ferretería mediana maneja entre 500 y 2.000 referencias, que caben en una sola importación. Clientes: ninguno. Ingresos: COP 0.
+
 ## 2026-11-30 — CORE-002: registro y acceso con contenedores reales
 
 Se verificó el commit `02bdefb` del [PR #43](https://github.com/miguelate908/aura--intelligence/pull/43) en un ejecutor temporal de GitHub Actions. Se levantaron la API y PostgreSQL 16 con `docker-compose.prod.yml`, una base nueva y datos ficticios. Se omitió `REGISTRATION_ENABLED` para probar el valor predeterminado.
