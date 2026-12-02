@@ -7,6 +7,7 @@ import Privacy from "./pages/Privacy";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Resource from "./pages/Resource";
+import Inventory from "./pages/Inventory";
 import Graph from "./pages/Graph";
 import Assistant from "./pages/Assistant";
 import Account from "./pages/Account";
@@ -30,6 +31,7 @@ function Layout() {
         <NavLink to="/app/customers">Clientes</NavLink>
         <NavLink to="/app/products">Productos</NavLink>
         <NavLink to="/app/warehouses">Bodegas</NavLink>
+        <NavLink to="/app/inventory">Inventario</NavLink>
         <NavLink to="/app/graph">Grafo</NavLink>
         <NavLink to="/app/assistant">Asistente IA</NavLink>
         <NavLink to="/app/account">Cuenta</NavLink>
@@ -57,6 +59,7 @@ export default function App() {
         <Route path="customers" element={<Resource path="/customers" title="Clientes" fields={[F("name", "Nombre", "text", true), F("email", "Correo", "email"), F("phone", "Teléfono")]} />} />
         <Route path="products" element={<Resource path="/products" title="Productos" fields={[F("sku", "SKU", "text", true), F("name", "Nombre", "text", true), F("price", "Precio", "number")]} />} />
         <Route path="warehouses" element={<Resource path="/warehouses" title="Bodegas" fields={[F("name", "Nombre", "text", true), F("location", "Ubicación")]} />} />
+        <Route path="inventory" element={<Inventory />} />
         <Route path="graph" element={<Graph />} />
         <Route path="assistant" element={<Assistant />} />
         <Route path="account" element={<Account />} />

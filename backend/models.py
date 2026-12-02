@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, Float, ForeignKey, Text, Boolean, false
+from sqlalchemy import Column, Integer, String, DateTime, Float, ForeignKey, Text, Boolean, UniqueConstraint, false
 from sqlalchemy.sql import func
 
 from database import Base
@@ -40,6 +40,20 @@ class Warehouse(Base):
     company_id = Column(Integer, ForeignKey("companies.id"), nullable=False)
     name = Column(String(150), nullable=False)
     location = Column(String(200), nullable=True)
+
+
+class Inventory(Base):
+    """Existencias de un producto en una bodega. La empresa se deduce del producto y la bodega."""
+    __tablename__ = "inventory"
+    __table_args__ = (UniqueConstraint("product_id", "warehouse_id", name="uq_inventory_product_warehouse"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    product_id = Column(Integer, ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    warehouse_id = Column(Integer, ForeignKey("warehouses.id", ondelete="CASCADE"), nullable=False)
+    quantity = Column(Integer, nullable=False, default=0)
+    minimum_quantity = Column(Integer, nullable=False, default=0)
+
+
 class Event(Base):
     __tablename__ = "events"
 
