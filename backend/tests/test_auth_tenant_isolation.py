@@ -1,13 +1,16 @@
 import os
+from unittest.mock import Mock
 
 os.environ["DATABASE_URL"] = "sqlite://"
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from core import ratelimit
 from database import Base, get_db
 import models  # noqa: F401 - registers all ORM tables on Base.metadata
 from routers import assistant, auth, companies, customers, events, graph, products, query, relationships, warehouses
@@ -103,6 +106,56 @@ def test_registration_validates_email_and_password():
     )
 
     assert invalid_user.status_code == 422
+
+
+def registration_payload(index):
+    return {
+        "company_name": f"Empresa de prueba {index}",
+        "name": "Admin",
+        "email": f"registro-{index}@example.com",
+        "password": "strong-password-123",
+    }
+
+
+@pytest.fixture
+def full_registration_quota(monkeypatch):
+    monkeypatch.setenv("REGISTRATION_ENABLED", "true")
+    monkeypatch.delenv("DISABLE_RATE_LIMIT", raising=False)
+    clock = Mock()
+    clock.time.return_value = 1_000
+    monkeypatch.setattr(ratelimit, "time", clock)
+    with TestClient(app, client=("192.0.2.1", 1234)) as first_ip:
+        for index in range(5):
+            response = first_ip.post("/auth/register", json=registration_payload(index))
+            assert response.status_code == 200, response.text
+        yield first_ip, clock
+
+
+def test_registration_limit_is_independent_per_ip(full_registration_quota):
+    first_ip, _ = full_registration_quota
+    pending = registration_payload(5)
+    blocked = first_ip.post("/auth/register", json=pending)
+    assert blocked.status_code == 429
+    assert blocked.headers["Retry-After"] == "3600"
+    with TestingSessionLocal() as db:
+        assert db.query(models.User).filter_by(email=pending["email"]).first() is None
+        assert db.query(models.Company).filter_by(name=pending["company_name"]).first() is None
+
+    with TestClient(app, client=("192.0.2.2", 1234)) as second_ip:
+        assert second_ip.post("/auth/register", json=registration_payload(6)).status_code == 200
+    assert first_ip.post("/auth/register", json=pending).status_code == 429
+
+
+def test_registration_recovers_after_one_hour(full_registration_quota):
+    first_ip, clock = full_registration_quota
+    pending = registration_payload(5)
+    assert first_ip.post("/auth/register", json=pending).status_code == 429
+    clock.time.return_value += 3599
+    assert first_ip.post("/auth/register", json=pending).status_code == 429
+    clock.time.return_value += 2
+    response = first_ip.post("/auth/register", json=pending)
+    assert response.status_code == 200, response.text
+    assert response.json()["email"] == pending["email"]
 
 
 def test_passwords_over_bcrypt_utf8_limit_are_rejected_for_register_and_login():
