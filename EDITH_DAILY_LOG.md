@@ -22,6 +22,8 @@ Con ese despliegue ya activo, a las 20:57:48 en Bogotá (01:57:48 UTC) se hicier
 - `claude/laughing-curie-700g4h` (26-11): su revisión de calidad de datos ya había llegado con el PR #47.
 - `claude/laughing-curie-oo3vhz` (27-11): su código llegó con el PR #52.
 
+Después de fusionar este registro (PR #53, `f9cc594`, desplegado en `live` en 47,3 s, con `/health` y `/health/db` en 200 a las 02:04:02 UTC) se borraron también, en GitHub y en local, `feat/resumen-panel` (PR #52) y `docs/despliegue-resumen` (PR #53). Antes de borrar cada rama se comprobó que su punta coincidía con lo fusionado en su PR y que no tenía PR abierto.
+
 Ya no queda ninguna rama sin fusionar en GitHub. Solo sigue `wip/inventario`, que es local e incompleta: su página llama a `/inventory`, que todavía no existe en el backend.
 
 ## 2026-12-01 — Despliegue de `6e115f2`: HSTS activo en producción
