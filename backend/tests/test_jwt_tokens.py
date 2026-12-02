@@ -2,11 +2,14 @@
 import base64
 import json
 import os
+from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
+from unittest.mock import Mock
 
 os.environ.setdefault("DATABASE_URL", "sqlite://")
 
 import jwt
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from passlib.context import CryptContext
@@ -14,6 +17,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from core import ratelimit
 from core.security import ALGORITHM, SECRET_KEY
 from database import Base, get_db
 import models  # noqa: F401 - registra todas las tablas ORM
@@ -167,3 +171,43 @@ def test_tampered_payload_is_rejected():
 def test_malformed_and_missing_tokens_are_rejected():
     assert get_customers("no-es-un-jwt").status_code == 401
     assert client.get("/customers/").status_code == 401
+
+
+@pytest.fixture
+def login_clock(monkeypatch):
+    """Reloj local y contadores aislados; conserva los límites reales del router."""
+    monkeypatch.delenv("DISABLE_RATE_LIMIT", raising=False)
+    clock = Mock()
+    clock.time.return_value = 1_000
+    monkeypatch.setattr(ratelimit, "time", clock)
+    for limiter in (auth.login_ip_limit, auth.login_email_limit):
+        monkeypatch.setattr(limiter, "_hits", defaultdict(deque))
+
+    return clock
+
+
+def test_login_email_limit_and_recovery_after_15_minutes(login_clock):
+    wrong = {"email": EMAIL, "password": "incorrecta"}
+    valid = {"email": EMAIL, "password": PASSWORD}
+    for _ in range(8):
+        assert client.post("/auth/login", json=wrong).status_code == 401
+
+    assert client.post("/auth/login", json=valid).status_code == 429
+    login_clock.time.return_value += 899
+    assert client.post("/auth/login", json=valid).status_code == 429
+    login_clock.time.return_value += 2
+    login = client.post("/auth/login", json=valid)
+    assert login.status_code == 200
+    assert get_customers(login.json()["access_token"]).status_code == 200
+
+
+def test_login_ip_limit_across_emails_is_independent_per_ip(login_clock):
+    valid = {"email": EMAIL, "password": PASSWORD}
+    with TestClient(app, client=("192.0.2.1", 1234)) as first:
+        for index in range(20):
+            other = {"email": f"synthetic-{index}@example.com", "password": "incorrecta"}
+            assert first.post("/auth/login", json=other).status_code == 401
+        assert first.post("/auth/login", json=valid).status_code == 429
+
+    with TestClient(app, client=("192.0.2.2", 1234)) as second:
+        assert second.post("/auth/login", json=valid).status_code == 200
