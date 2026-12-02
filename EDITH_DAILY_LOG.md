@@ -1,5 +1,15 @@
 # EDITH — Registro diario
 
+## 2026-12-01 — HSTS en la app: el dominio no pasa por la cuenta de Cloudflare
+
+La entrada de supervisión del 01-12 recomendaba activar HSTS en Cloudflare. Al intentarlo se comprobó que no es posible:
+
+- La cuenta de Cloudflare no tiene ninguna zona.
+- Los DNS de `edith-intelligence.com` están en Wix (`ns4.wixdns.net`, `ns5.wixdns.net`). `www` es un CNAME a `aura-intelligence-05q5.onrender.com` y el dominio raíz apunta a una IP de Render.
+- El `Server: cloudflare` de las respuestas es la CDN que Render pone delante de sus servicios, sin acceso a su configuración.
+
+Por eso la cabecera la envía ahora la propia app desde el middleware de `backend/main.py`: `Strict-Transport-Security: max-age=15552000` (6 meses), solo en peticiones HTTPS. No incluye `includeSubDomains` porque los subdominios de Wix no los controla esta app, ni `preload` porque salir de esa lista tarda meses. `X-Content-Type-Options: nosniff` ya se enviaba. Hay una prueba nueva en `backend/tests/test_app_startup.py` y pasan 42 pruebas.
+
 ## 2026-12-01 — Despliegue de `85fbdf4`: versiones fijas del backend en producción
 
 El [PR #48](https://github.com/miguelate908/aura--intelligence/pull/48) se fusionó en `master` como `85fbdf4` el 1 de diciembre de 2026 a las 20:23:43 en Bogotá (01:23:43 UTC del 2 de diciembre). Render lo desplegó automáticamente: el build duró 46,9 s, el log termina con "Your service is live" y es el despliegue activo del servicio. [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dc7n68e7bikc73fmamgg)
