@@ -26,3 +26,7 @@
 .x-price{font-size:26px;font-weight:700;color:var(--text)}.x-price small{font-size:14px;font-weight:400;color:var(--text-muted-app)}
 .x-plan ul{margin:0;padding-left:18px;color:var(--text-muted-app);font-size:15px;display:grid;gap:4px}
 .x-plan .button{margin-top:auto;justify-content:center}
+.x-cookie{position:fixed;left:16px;right:16px;bottom:16px;z-index:50;max-width:620px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;padding:16px 18px;background:var(--surface-300);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);color:var(--text-muted-app);font-size:14px}
+.x-cookie p{margin:0;flex:1 1 260px}.x-cookie a{text-decoration:underline;color:inherit}
+.x-cookie-actions{display:flex;gap:8px}.x-cookie .button{min-height:38px;padding-inline:14px;font-size:12px}
+.x-legal .x-linkbtn{background:none;border:0;padding:0;font:inherit;color:var(--cyan-strong);text-decoration:underline;cursor:pointer}

@@ -21,6 +21,8 @@ services:
         value: 3.11.9
       - key: NODE_VERSION    # Node que usa el build del frontend (Vite 6 + TypeScript 5; plugin-react 5 exige >=22.12)
         value: 22.22.0
+      - key: VITE_GA_MEASUREMENT_ID   # ID de medición de Google Analytics 4 (G-...). Se lee al compilar; vacío = sin Analytics
+        sync: false
       - key: APP_ENV
         value: production
       - key: DATABASE_URL

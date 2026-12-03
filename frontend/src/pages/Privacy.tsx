@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { SITE } from "../siteConfig";
+import { GA_ID, resetAnalyticsConsent } from "../analytics";
 import "../landing-extra.css";
 
 export default function Privacy() {
@@ -19,6 +20,11 @@ export default function Privacy() {
       <h2>Con quién los compartimos</h2>
       <p>Cuando el servicio de correo está configurado, el contenido de tu solicitud se envía como notificación al correo del equipo a través del proveedor SMTP que haya configurado el responsable. <em>[Proveedor de correo pendiente de nombrar.]</em> No usamos otros terceros para estos datos.</p>
       <p>Si llegaste por recomendación de un contador o consultor, solo le informamos si contrataste un plan y el valor pagado, para calcular su comisión. No le compartimos el resto de tus datos ni la información de tu empresa.</p>
+      {GA_ID && <>
+        <h2>Medición del sitio (Google Analytics)</h2>
+        <p>Si lo aceptas en el aviso del sitio, usamos Google Analytics 4 (Google LLC) para saber qué páginas se visitan y cómo se usa el sitio. Google guarda cookies en tu navegador y recibe datos técnicos como las páginas vistas, el tipo de dispositivo y navegador y una ubicación aproximada; según Google, Analytics 4 no guarda las direcciones IP. No le enviamos los datos de los formularios. Si rechazas, no se carga nada de Google.</p>
+        <p>Puedes cambiar tu decisión cuando quieras: <button type="button" className="x-linkbtn" onClick={resetAnalyticsConsent}>volver a elegir</button>.</p>
+      </>}
       <h2>Conservación</h2>
       <p>Las solicitudes de demostración se eliminan automáticamente de la plataforma a los 7 días.</p>
       <p>Antes de ese plazo, si tu solicitud corresponde a una empresa a la que podemos ayudar, copiamos tu nombre, cargo, empresa, sector, tamaño y necesidad a un registro privado de seguimiento comercial al que solo accede el responsable. Allí conservamos esos datos hasta 12 meses después de nuestro último contacto contigo, y luego los eliminamos. Si contratas un plan, los conservamos mientras dure la relación comercial y, al terminar, solo lo que exija la ley contable o tributaria.</p>
