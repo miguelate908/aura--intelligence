@@ -51,10 +51,6 @@ jobs:
           compose() { docker compose --env-file .env.production "$@"; }
           trap 'compose down --volumes --remove-orphans' EXIT
           compose up --build --detach app
-          compose exec -T app sh -ec '
-            test "$(id -un)" = app
-            test "$(command -v uvicorn)" = /opt/venv/bin/uvicorn
-            grep -Fq "/opt/venv/bin/uvicorn" /proc/1/cmdline
-            echo "Uvicorn: /opt/venv/bin/uvicorn (app)"
-          '
+          compose exec -T app python - < .github/scripts/check_compose_runtime.py
+          compose exec -T app python -m pip check
           compose exec -T app python - < .github/scripts/check_compose_auth.py
