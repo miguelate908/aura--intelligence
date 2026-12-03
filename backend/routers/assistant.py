@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
  
 from core.security import get_current_user
 from database import get_db
-from models import Company, Customer, Event, Product, User, Warehouse
+from models import Company, Customer, Event, Inventory, Product, User, Warehouse
  
 router = APIRouter(prefix="/assistant", tags=["Assistant"])
  
@@ -116,6 +116,41 @@ def _events(db: Session, cid: int) -> str:
     return "Actividad reciente:\n" + _lines(f"{e.event_type}: {e.description or 'sin descripción'}" for e in rows)
  
  
+def _stock(db: Session, cid: int) -> str:
+    # Mismo criterio que el panel (Resumen → «Por reponer»): stock bajo si cantidad <= mínimo.
+    # Producto y bodega deben ser de la empresa del token.
+    base = (
+        db.query(Inventory, Product.name, Product.sku, Warehouse.name)
+        .join(Product, Product.id == Inventory.product_id)
+        .join(Warehouse, Warehouse.id == Inventory.warehouse_id)
+        .filter(Product.company_id == cid, Warehouse.company_id == cid)
+    )
+    total = base.count()
+    if not total:
+        return "Todavía no has registrado existencias. Regístralas en Inventario indicando cantidad y mínimo por bodega."
+    low_q = base.filter(Inventory.quantity <= Inventory.minimum_quantity)
+    low_total = low_q.count()
+    if not low_total:
+        return f"Ningún producto está por debajo de su mínimo ({total} registro(s) de existencias revisados)."
+    rows = (
+        # Primero los agotados; luego, los que más faltan respecto a su mínimo.
+        low_q.order_by(Inventory.quantity > 0, Inventory.quantity - Inventory.minimum_quantity, Product.name, Warehouse.name)
+        .limit(MAX_ITEMS)
+        .all()
+    )
+    out_of_stock = base.filter(Inventory.quantity <= 0).count()
+    lines = [
+        f"{name} (SKU {sku}) en {wh}: {item.quantity} (mínimo {item.minimum_quantity})"
+        + (" · agotado" if item.quantity <= 0 else "")
+        for item, name, sku, wh in rows
+    ]
+    title = f"Por reponer: {low_total} de {total} registro(s) en o por debajo del mínimo"
+    if out_of_stock:
+        title += f", {out_of_stock} agotado(s)"
+    more = f"\n…y {low_total - MAX_ITEMS} más. Revisa la lista completa en Inventario." if low_total > MAX_ITEMS else ""
+    return title + ":\n" + _lines(lines) + more
+
+
 def _search(db: Session, cid: int, raw: str) -> str:
     term = re.sub(r"^\s*(busca|buscar|encuentra|encontrar)\s+", "", raw, flags=re.I).strip()
     if len(term) < 2:
@@ -191,6 +226,7 @@ HELP = (
     "- «¿Cuántos clientes tengo?»\n"
     "- «Productos con precio mayor a 100»\n"
     "- «¿Qué bodegas tengo?»\n"
+    "- «¿Qué debo reponer?»\n"
     "- «Actividad reciente»\n"
     "- «Revisa la calidad de mis datos»\n"
     "- «Busca <nombre>»"
@@ -215,11 +251,13 @@ def chat(body: ChatRequest, db: Session = Depends(get_db), current_user: User = 
         _has(t, "reciente") and not _has(t, "cliente", "producto", "bodega", "almacen")
     ):
         intent, reply = "events", _events(db, cid)
+    elif _has(t, "reponer", "reposicion", "stock", "existencia", "agotad", "inventario", "por debajo del minimo"):
+        intent, reply = "stock", _stock(db, cid)
     elif _has(t, "cliente"):
         intent, reply = "customers", _customers(db, cid, t)
     elif _has(t, "producto", "precio", "sku", "articulo"):
         intent, reply = "products", _products(db, cid, t)
-    elif _has(t, "bodega", "almacen", "inventario"):
+    elif _has(t, "bodega", "almacen"):
         intent, reply = "warehouses", _warehouses(db, cid, t)
     else:
         intent = "fallback"

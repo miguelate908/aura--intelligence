@@ -1,5 +1,13 @@
 # EDITH — Registro diario
 
+## 2026-12-03 — Supervisión diaria y «¿Qué debo reponer?» en el asistente
+
+Rama `claude/laughing-curie-squkzu` (sin fusionar). Informe completo: `docs/bitacora/2026-12-03.md`.
+
+- **Estado:** 56/56 pruebas, `pip-audit` y `npm audit` limpios, build correcto, API verificada con PostgreSQL 16 local y producción respondiendo 200 con HSTS activo.
+- **Mejora:** el asistente responde a «¿qué debo reponer?», «stock bajo» o «inventario» con los productos en o por debajo de su mínimo por bodega (agotados primero), solo de la empresa del usuario. 2 pruebas nuevas.
+- **Clientes confirmados:** ninguno. **Ingresos:** COP 0.
+
 ## 2026-12-02 — Despliegue de `3ce9e65` en Render
 
 Render completó el despliegue del commit `3ce9e65` de `master` el 2 de diciembre a las 21:23:47, hora de Bogotá (3 de diciembre a las 02:23:47 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dc8d4vcipgvc73bruong).

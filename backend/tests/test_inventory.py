@@ -112,3 +112,54 @@ def test_rejected_saves_record_no_event():
 
     assert _inventory_events(a) == []
     assert _inventory_events(b) == []
+
+
+def _ask(headers, message):
+    response = client.post("/assistant/chat", headers=headers, json={"message": message})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_assistant_lists_stock_to_reorder_only_for_own_company():
+    a, product_a, warehouse_a = _company("Empresa A", "stock-a@example.com", "A1")
+    b, product_b, warehouse_b = _company("Empresa B", "stock-b@example.com", "B1", company_id=2)
+    second = client.post("/products/", headers=a, json={"company_id": 1, "sku": "A2", "name": "Producto A2", "price": 1})
+    third = client.post("/products/", headers=a, json={"company_id": 1, "sku": "A3", "name": "Producto A3", "price": 1})
+    assert second.status_code == 200 and third.status_code == 200
+    for payload in (
+        {"product_id": product_a, "warehouse_id": warehouse_a, "quantity": 2, "minimum_quantity": 5},  # bajo mínimo
+        {"product_id": second.json()["id"], "warehouse_id": warehouse_a, "quantity": 0, "minimum_quantity": 0},  # agotado
+        {"product_id": third.json()["id"], "warehouse_id": warehouse_a, "quantity": 50, "minimum_quantity": 5},  # suficiente
+    ):
+        assert client.post("/inventory", headers=a, json=payload).status_code == 201
+    assert client.post("/inventory", headers=b, json={"product_id": product_b, "warehouse_id": warehouse_b, "quantity": 1, "minimum_quantity": 10}).status_code == 201
+
+    reply_a = _ask(a, "¿Qué productos debo reponer?")
+    assert reply_a["intent"] == "stock"
+    text = reply_a["reply"]
+    assert "Por reponer: 2 de 3 registro(s)" in text and "1 agotado(s)" in text
+    assert "Producto A1 (SKU A1) en Bodega Empresa A: 2 (mínimo 5)" in text
+    assert "Producto A2 (SKU A2) en Bodega Empresa A: 0 (mínimo 0) · agotado" in text
+    # Primero los agotados, aunque a otro le falten más unidades para su mínimo.
+    assert text.index("Producto A2") < text.index("Producto A1")
+    assert "Producto A3" not in text
+    assert "B1" not in text and "Empresa B" not in text
+
+    reply_b = _ask(b, "stock bajo")
+    assert reply_b["intent"] == "stock"
+    assert "Producto B1" in reply_b["reply"] and "Producto A" not in reply_b["reply"]
+
+
+def test_assistant_stock_without_records_or_without_shortages():
+    a, product, warehouse = _company("Empresa A", "stock-c@example.com", "A1")
+    empty = _ask(a, "¿Cómo está mi inventario?")
+    assert empty["intent"] == "stock"
+    assert "Todavía no has registrado existencias" in empty["reply"]
+
+    assert client.post("/inventory", headers=a, json={"product_id": product, "warehouse_id": warehouse, "quantity": 9, "minimum_quantity": 3}).status_code == 201
+    ok = _ask(a, "existencias agotadas")
+    assert ok["intent"] == "stock"
+    assert "Ningún producto está por debajo de su mínimo (1 registro(s)" in ok["reply"]
+
+    # Las preguntas sobre bodegas siguen yendo a la lista de bodegas.
+    assert _ask(a, "¿Qué bodegas tengo?")["intent"] == "warehouses"
