@@ -179,6 +179,8 @@ El sitio trae Google Analytics 4 preparado (`frontend/src/analytics.tsx`), pero 
 3. Guarda con **Save, rebuild and deploy**. El ID se lee al compilar el frontend, así que sin un nuevo build no aparece.
 4. Abre el sitio, acepta el aviso y comprueba en Analytics → **Informes → Tiempo real** que aparece tu visita.
 
+Las páginas vistas las cuenta Google: la primera al cargar y los cambios de página con la **medición mejorada** (Analytics → **Administrar → Flujos de datos →** tu flujo → **Medición mejorada → Visitas a páginas → Cambios de página según el historial del navegador**). Viene activada; si la desactivas, solo se contará la primera página de cada visita.
+
 Para quitar Analytics, borra la variable y vuelve a desplegar. Con Docker, pasa el ID al compilar: `docker build --build-arg VITE_GA_MEASUREMENT_ID=G-... .`
 
 ## Lista de verificación antes del primer cliente
