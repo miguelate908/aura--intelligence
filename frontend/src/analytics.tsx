@@ -3,7 +3,7 @@
 //  2. el visitante acepta la medición en el aviso.
 // Sin ID no aparece ningún aviso ni se carga nada de Google.
 import { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
 import "./landing-extra.css";
 
 const RAW_ID = (import.meta.env.VITE_GA_MEASUREMENT_ID ?? "").trim();
@@ -24,8 +24,10 @@ function loadGa() {
   window.dataLayer = window.dataLayer || [];
   window.gtag = function gtag() { window.dataLayer!.push(arguments); };
   window.gtag("js", new Date());
-  // Las páginas vistas se envían a mano al cambiar de ruta (es una SPA).
-  window.gtag("config", GA_ID, { send_page_view: false });
+  // GA4 envía la primera página vista al configurarse, y la medición mejorada
+  // («cambios de página según el historial del navegador», activa por defecto)
+  // cuenta los cambios de ruta de la SPA. No se envía nada a mano: duplicaría.
+  window.gtag("config", GA_ID);
   const s = document.createElement("script");
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
@@ -40,18 +42,8 @@ export function resetAnalyticsConsent() {
 
 export function Analytics() {
   const [consent, setConsent] = useState<Consent>(readConsent);
-  const location = useLocation();
 
   useEffect(() => { if (consent === "granted") loadGa(); }, [consent]);
-
-  useEffect(() => {
-    if (consent !== "granted" || !window.gtag) return;
-    window.gtag("event", "page_view", {
-      page_path: location.pathname,
-      page_location: window.location.origin + location.pathname,
-      page_title: document.title,
-    });
-  }, [consent, location.pathname]);
 
   if (!GA_ID || consent !== null) return null;
 
