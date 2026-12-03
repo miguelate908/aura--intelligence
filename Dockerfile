@@ -4,6 +4,9 @@ WORKDIR /web
 COPY frontend/package*.json ./
 RUN if [ -f package-lock.json ]; then npm ci; else npm install; fi
 COPY frontend/ ./
+# ID de medición de Google Analytics 4 (G-...). Vacío = sin Analytics. Ver docs/DESPLIEGUE.md, sección 7.
+ARG VITE_GA_MEASUREMENT_ID=""
+ENV VITE_GA_MEASUREMENT_ID=$VITE_GA_MEASUREMENT_ID
 RUN npm run build
 
 # 2) API FastAPI + sitio compilado en un solo servidor

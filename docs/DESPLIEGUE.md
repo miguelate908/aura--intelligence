@@ -23,6 +23,7 @@ Costo aproximado: unos USD 13 al mes en total (servicio *Starter* más PostgreSQ
    | `ADMIN_EMAILS` | Tu correo de acceso al panel. Es el que ve el menú **Solicitudes**. |
    | `DEMO_REQUEST_EMAIL` | El correo donde quieres recibir las solicitudes de demostración. |
    | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Los datos de tu proveedor de correo. Ver la sección 4. Puedes dejarlos vacíos al principio: las solicitudes se guardan igual y las ves en el panel. |
+   | `VITE_GA_MEASUREMENT_ID` | El ID de medición de Google Analytics 4 (`G-...`). Opcional; ver la sección 7. |
 
    `JWT_SECRET_KEY` se genera sola y `DATABASE_URL` se conecta sola a la base. No las escribas.
 4. Pulsa **Apply**. El primer despliegue tarda unos minutos.
@@ -168,6 +169,17 @@ Se quitó del repositorio el 2026-11-25, después de comprobar un despliegue cor
 - `backend/main.py` arranca aunque la carpeta no exista. La API funciona igual, `/` responde con el mensaje de la API y `/login`, `/privacidad` y `/app/...` devuelven 404 con el aviso `Sitio no compilado`.
 - En local, para ver el sitio desde `uvicorn` en el puerto 8000, compila antes con `cd frontend; npm run build`. Para el desarrollo diario sigue usando `dev.ps1`, que abre Vite en el puerto 5173.
 - Para volver atrás, basta revertir el commit que quitó la carpeta: vuelve a quedar en git y `.gitignore` deja de ignorarla.
+
+## 7. Google Analytics
+
+El sitio trae Google Analytics 4 preparado (`frontend/src/analytics.tsx`), pero no carga nada hasta que pongas el ID de medición. Con el ID puesto, el visitante ve un aviso para aceptar o rechazar, y Google solo se carga si acepta. La política de privacidad muestra entonces una sección sobre Analytics con un enlace para cambiar la decisión.
+
+1. En analytics.google.com, ve a **Administrar → Flujos de datos → Web** y crea uno para `https://www.edith-intelligence.com`. Copia el **ID de medición** (`G-...`).
+2. En Render, abre el servicio `aura-intelligence` → **Environment** y añade `VITE_GA_MEASUREMENT_ID` con ese valor.
+3. Guarda con **Save, rebuild and deploy**. El ID se lee al compilar el frontend, así que sin un nuevo build no aparece.
+4. Abre el sitio, acepta el aviso y comprueba en Analytics → **Informes → Tiempo real** que aparece tu visita.
+
+Para quitar Analytics, borra la variable y vuelve a desplegar. Con Docker, pasa el ID al compilar: `docker build --build-arg VITE_GA_MEASUREMENT_ID=G-... .`
 
 ## Lista de verificación antes del primer cliente
 
