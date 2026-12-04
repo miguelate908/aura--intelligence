@@ -1,0 +1,8 @@
+﻿SKU;Bodega;Existencias;Mínimo
+TOR-001;Bodega Principal;0;2
+TOR-001;Punto de venta Centro;24;6
+PIN-020;Punto de venta Centro;3;5
+PIN-020;Bodega Principal;40;10
+CEM-050;Bodega Principal;1.200;300
+TAL-110;Punto de venta Centro;4;2
+MAN-034;Bodega Norte;7;10

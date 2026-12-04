@@ -1,8 +1,20 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api } from "../api";
+import { normalize, parseCsv } from "../csv";
 
 type Product = { id: number; sku: string; name: string };
 type Warehouse = { id: number; name: string; location: string | null };
+type ImportError = { row: number; error: string };
+
+// Encabezados aceptados (sin tildes ni mayúsculas) -> campo de la API.
+const IMPORT_COLUMNS: Record<string, string> = {
+  sku: "sku", codigo: "sku", referencia: "sku",
+  bodega: "warehouse", almacen: "warehouse",
+  existencias: "quantity", cantidad: "quantity", stock: "quantity",
+  minimo: "minimum_quantity", "stock minimo": "minimum_quantity", "avisar cuando queden": "minimum_quantity",
+};
+const TEMPLATE = `data:text/csv;charset=utf-8,${encodeURIComponent("SKU;Bodega;Existencias;Mínimo\r\n")}`;
+
 type Stock = {
   id: number;
   product_id: number;
@@ -21,6 +33,8 @@ export default function Inventory() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [importErrors, setImportErrors] = useState<ImportError[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -68,6 +82,32 @@ export default function Inventory() {
     }
   };
 
+  const importCsv = async (file: File) => {
+    setError(""); setNotice(""); setImportErrors([]);
+    const table = parseCsv(await file.text());
+    if (table.length < 2) { setError("El archivo no tiene filas de datos."); return; }
+    const cols = table[0].map((h) => IMPORT_COLUMNS[normalize(h)]);
+    const missing = [["sku", "SKU"], ["warehouse", "Bodega"], ["quantity", "Existencias"]]
+      .filter(([name]) => !cols.includes(name)).map(([, label]) => label);
+    if (missing.length) { setError(`Faltan columnas obligatorias: ${missing.join(", ")}.`); return; }
+    const rows = table.slice(1).map((cells) => {
+      const row: Record<string, string> = {};
+      cols.forEach((name, i) => { if (name) row[name] = (cells[i] ?? "").trim(); });
+      return row;
+    });
+    setImporting(true);
+    try {
+      const r = await api<{ created: number; updated: number }>("/inventory/import", "POST", { rows });
+      setNotice(`Existencias importadas: ${r.created} nueva(s), ${r.updated} actualizada(s).`);
+      await load();
+    } catch (x: any) {
+      setError(x instanceof Error ? x.message : "No se pudo importar el archivo.");
+      setImportErrors(x?.detail?.errors ?? []);
+    } finally {
+      setImporting(false);
+    }
+  };
+
   return (
     <>
       <h2>Inventario</h2>
@@ -102,7 +142,20 @@ export default function Inventory() {
           <button disabled={saving}>{saving ? "Guardando…" : "Guardar existencias"}</button>
         </form>
       )}
+      {products.length > 0 && warehouses.length > 0 && (
+        <div className="card import">
+          <label htmlFor="csv-inventory">Importar existencias desde CSV</label>
+          <input id="csv-inventory" type="file" accept=".csv,text/csv" disabled={importing}
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importCsv(f); }} />
+          <span className="mut">
+            {importing ? "Importando…" : <>Columnas: SKU, Bodega, Existencias y Mínimo (opcional). El SKU y la bodega deben existir; si la combinación ya existe, se actualiza. Si una fila tiene errores no se importa ninguna. <a href={TEMPLATE} download="plantilla-existencias.csv">Descargar plantilla</a></>}
+          </span>
+        </div>
+      )}
       {error && <p className="err" role="alert">{error}</p>}
+      {importErrors.length > 0 && (
+        <ul className="err">{importErrors.map((e) => <li key={e.row}>Fila {e.row + 1} del archivo: {e.error}</li>)}</ul>
+      )}
       {notice && <p className="ok" role="status">{notice}</p>}
       <div className="card tw">
         {loading ? <span className="mut">Cargando inventario…</span> : rows.length === 0 ? <span className="mut">Aún no hay existencias registradas.</span> : (

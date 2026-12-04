@@ -8,9 +8,10 @@ Datos **ficticios** para el guion de demostración (`KIT-VENTAS.md` §3). Ningun
 | `demo-productos.csv` | Panel → Productos → Importar CSV | precio 0, producto sin precio, precios en formato colombiano (`$ 18.500`, `45.500`) |
 | `demo-productos-sku-repetido.csv` | Panel → Productos → Importar CSV | SKU repetido en el mismo archivo: el panel **rechaza todo el archivo** e indica la fila. Úsalo para mostrar que una carga con errores no ensucia la base |
 | `demo-bodegas.csv` | Panel → Bodegas → Importar CSV | bodega sin ubicación |
+| `demo-existencias.csv` | Panel → Inventario → Importar existencias desde CSV (después de productos y bodegas) | 3 registros en o por debajo del mínimo (uno agotado: `TOR-001` en Bodega Principal) y una cantidad con separador de miles (`1.200`) |
 
 Formato: separador `;` y BOM UTF-8, como el que exporta el panel, para que Excel en español los abra con tildes y columnas.
 
-**Uso en la demo.** Importa los tres archivos en una cuenta de prueba (nunca en la de un cliente) y muestra cómo quedan clientes, productos y bodegas en un solo lugar. Si la rama del 26-11 (`claude/laughing-curie-700g4h`, «Revisa la calidad de mis datos») ya está fusionada, escribe esa frase en el Asistente: debe señalar el cliente sin contacto, el correo repetido, el nombre repetido y los productos con precio 0 o sin precio. Sin esa rama, el asistente no hace esa revisión.
+**Uso en la demo.** Importa clientes, productos y bodegas, y después las existencias, en una cuenta de prueba (nunca en la de un cliente) y muestra cómo quedan clientes, productos y bodegas en un solo lugar. Escribe «Revisa la calidad de mis datos» en el Asistente: debe señalar el cliente sin contacto, el correo repetido, el nombre repetido y los productos con precio 0 o sin precio. La página Inventario marca como «Stock bajo» los 3 registros en o por debajo del mínimo. La pregunta «¿Qué debo reponer?» en el Asistente solo funciona cuando se fusione una de las ramas del 02-12 o del 03-12 (ver `docs/bitacora/2026-12-04.md`).
 
 Al terminar, borra la cuenta o los registros de prueba.
