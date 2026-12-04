@@ -7,6 +7,8 @@
 # limpio y ejecuta pytest, pip check y pip-audit -r requirements-dev.txt.
 # Auditadas el 2026-12-01 con Python 3.11: sin vulnerabilidades conocidas.
 fastapi==0.165.0
+# FastAPI 0.165.0 importa opentelemetry._logs, obsoleto desde OpenTelemetry 1.46.
+opentelemetry-api==1.45.3
 uvicorn[standard]==0.55.0
 sqlalchemy==2.0.58
 psycopg2-binary==2.9.13
