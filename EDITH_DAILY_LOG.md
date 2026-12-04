@@ -1,5 +1,16 @@
 # EDITH — Registro diario
 
+## 2026-12-02 — Despliegue de `5045f0b` en Render
+
+Render completó el despliegue del commit `5045f0b` de `master` el 2 de diciembre a las 21:32:18, hora de Bogotá (3 de diciembre a las 02:32:18 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dc8d8l67bikc73aom0vg).
+
+El 4 de diciembre se verificaron ambas rutas de salud en producción.
+
+| Ruta | GET | HEAD |
+|---|---|---|
+| `/health` | 200 OK | 200 OK |
+| `/health/db` | 200 OK | 200 OK |
+
 ## 2026-12-02 — Despliegue de `3ce9e65` en Render
 
 Render completó el despliegue del commit `3ce9e65` de `master` el 2 de diciembre a las 21:23:47, hora de Bogotá (3 de diciembre a las 02:23:47 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dc8d4vcipgvc73bruong).
