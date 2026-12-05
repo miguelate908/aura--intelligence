@@ -1,5 +1,24 @@
 # EDITH — Registro diario
 
+## 2026-12-05 — Ramas de Claude del 2, 3 y 4 de diciembre consolidadas
+
+Al preparar la fusión se encontraron tres ramas diarias sin fusionar que ya construían lo mismo que la del 05-12:
+
+| Rama | Contenido |
+|---|---|
+| `claude/laughing-curie-hlsl85` (02-12) | Stock bajo en el asistente y la prueba de alcance con 15 prospectos |
+| `claude/laughing-curie-squkzu` (03-12) | «¿Qué debo reponer?» en el asistente |
+| `claude/laughing-curie-rr4vw6` (04-12) | Importación de existencias desde CSV |
+
+Su código no se fusionó. Las tres tocan los mismos archivos (`assistant.py`, `test_inventory.py`, `Inventory.tsx`, `demo-existencias.csv`) con implementaciones distintas, y la del 05-12 cubre esas funciones sobre el `master` actual, con pruebas y verificación en PostgreSQL.
+
+Se copiaron a `claude/laughing-curie-1ymzk3`:
+
+- las bitácoras del 02, 03 y 04-12, con una nota de que su código fue sustituido;
+- `docs/comercial/prueba-alcance-2026-12.md`.
+
+Las tres ramas siguen en GitHub; no se borraron.
+
 ## 2026-12-05 — Supervisión diaria y stock bajo en el asistente
 
 **Rama:** `claude/laughing-curie-1ymzk3`, desde `master` (`f0f04cc`). Sin fusionar. Informe completo: `docs/bitacora/2026-12-05.md`.
