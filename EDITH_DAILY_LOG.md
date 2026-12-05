@@ -1,5 +1,14 @@
 # EDITH — Registro diario
 
+## 2026-12-05 — Supervisión diaria y stock bajo en el asistente
+
+**Rama:** `claude/laughing-curie-1ymzk3`, desde `master` (`f0f04cc`). Sin fusionar. Informe completo: `docs/bitacora/2026-12-05.md`.
+
+- **Supervisión:** pasan 55 pruebas, también con Python 3.11 y `-W error`. `pip-audit`, `pip check` y `npm audit` están limpios y el frontend compila. Producción responde 200 en `/health`, `/health/db` y `/`, y 401 en `/inventory` sin sesión. HSTS sigue presente.
+- **Con PostgreSQL 16 local:** se verificaron el guardado de existencias con sesión, sus eventos y el borrado en cascada al eliminar un producto, que el 01-12 quedaron sin probar.
+- **Mejora:** el asistente responde «¿Qué productos tienen stock bajo?» con la lista de existencias en su mínimo o por debajo, ordenada por faltante. «Inventario» da el total de unidades. Antes respondía con las bodegas o con «No tengo información».
+- **Comercial:** acción propuesta, un «Diagnóstico de inventario de cierre» para contadores y ferreterías. No se envió nada. Clientes: ninguno. Ingresos: COP 0.
+
 ## 2026-12-04 — Despliegue de `4c9bc77` en Render
 
 Render completó el despliegue del commit `4c9bc77` de `master` el 4 de diciembre a las 17:03:40, hora de Bogotá (22:03:40 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dc9jgnpsrm7s73escpe0).

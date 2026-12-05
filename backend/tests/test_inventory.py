@@ -112,3 +112,44 @@ def test_rejected_saves_record_no_event():
 
     assert _inventory_events(a) == []
     assert _inventory_events(b) == []
+
+
+def test_assistant_answers_low_stock_only_with_own_company_data():
+    from routers import assistant
+    if not any(getattr(r, "path", "") == "/assistant/chat" for r in base.app.routes):
+        base.app.include_router(assistant.router)
+    a, product_a, warehouse_a = _company("Empresa A", "inv-chat-a@example.com", "A1")
+    b, product_b, warehouse_b = _company("Empresa B", "inv-chat-b@example.com", "B1", company_id=2)
+
+    def ask(headers, message):
+        response = client.post("/assistant/chat", headers=headers, json={"message": message})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    empty = ask(a, "¿Qué productos tienen stock bajo?")
+    assert empty["intent"] == "inventory" and "Todavía no tienes existencias" in empty["reply"]
+
+    second = client.post("/products/", headers=a, json={"company_id": 1, "sku": "A2", "name": "Producto A2", "price": 1}).json()["id"]
+    for product, quantity, minimum in ((product_a, 0, 3), (second, 10, 3)):
+        saved = client.post("/inventory", headers=a, json={"product_id": product, "warehouse_id": warehouse_a, "quantity": quantity, "minimum_quantity": minimum})
+        assert saved.status_code == 201, saved.text
+    assert client.post("/inventory", headers=b, json={"product_id": product_b, "warehouse_id": warehouse_b, "quantity": 1, "minimum_quantity": 9}).status_code == 201
+
+    low = ask(a, "¿Qué productos tienen stock bajo?")
+    assert low["intent"] == "inventory"
+    assert "Producto A1 en Bodega Empresa A: 0 (mínimo 3) · agotado" in low["reply"]
+    assert "(1 de 2)" in low["reply"]
+    assert "A2" not in low["reply"] and "Empresa B" not in low["reply"]
+
+    overview = ask(a, "Estado del inventario")
+    assert overview["intent"] == "inventory"
+    assert "10 unidad(es) en 2 registro(s)" in overview["reply"] and "stock bajo (en su mínimo o por debajo): 1" in overview["reply"]
+
+    # La regla es la del panel: cantidad igual al mínimo también es stock bajo.
+    client.post("/inventory", headers=a, json={"product_id": product_a, "warehouse_id": warehouse_a, "quantity": 3, "minimum_quantity": 3})
+    assert "Producto A1 en Bodega Empresa A: 3 (mínimo 3)" in ask(a, "productos por reponer")["reply"]
+    client.post("/inventory", headers=a, json={"product_id": product_a, "warehouse_id": warehouse_a, "quantity": 4, "minimum_quantity": 3})
+    assert "Ninguna de tus 2 existencia(s)" in ask(a, "¿hay algo agotado?")["reply"]
+
+    # «bodega» sigue respondiendo con bodegas.
+    assert ask(a, "¿Qué bodegas tengo?")["intent"] == "warehouses"

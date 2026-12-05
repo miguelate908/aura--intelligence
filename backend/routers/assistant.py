@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
  
 from core.security import get_current_user
 from database import get_db
-from models import Company, Customer, Event, Product, User, Warehouse
+from models import Company, Customer, Event, Inventory, Product, User, Warehouse
  
 router = APIRouter(prefix="/assistant", tags=["Assistant"])
  
@@ -109,6 +109,47 @@ def _warehouses(db: Session, cid: int, t: str) -> str:
     return "Tus bodegas:\n" + _lines(f"{w.name}" + (f" · {w.location}" if w.location else "") for w in rows)
  
  
+def _inventory(db: Session, cid: int, t: str) -> str:
+    """Existencias de la empresa; «stock bajo» usa la misma regla que el panel: cantidad <= mínimo."""
+    base = (
+        db.query(Inventory, Product.name, Warehouse.name)
+        .join(Product, Product.id == Inventory.product_id)
+        .join(Warehouse, Warehouse.id == Inventory.warehouse_id)
+        .filter(Product.company_id == cid, Warehouse.company_id == cid)
+    )
+    total = base.count()
+    if total == 0:
+        return "Todavía no tienes existencias registradas. Regístralas en la sección Inventario."
+    low_q = base.filter(Inventory.quantity <= Inventory.minimum_quantity)
+    low = low_q.count()
+    if _has(t, "bajo", "agotad", "reponer", "repon", "pedir", "comprar", "falta", "minimo", "alerta"):
+        if low == 0:
+            return f"Ninguna de tus {total} existencia(s) está en su mínimo o por debajo."
+        rows = (
+            low_q.order_by((Inventory.minimum_quantity - Inventory.quantity).desc(), Product.name)
+            .limit(MAX_ITEMS)
+            .all()
+        )
+        extra = f"\n(Mostrando {len(rows)} de {low})" if low > len(rows) else ""
+        return f"Existencias en su mínimo o por debajo ({low} de {total}):\n" + _lines(
+            f"{p} en {w}: {i.quantity} (mínimo {i.minimum_quantity})"
+            + (" · agotado" if i.quantity == 0 else "")
+            for i, p, w in rows
+        ) + extra
+    units = (
+        db.query(func.coalesce(func.sum(Inventory.quantity), 0))
+        .join(Product, Product.id == Inventory.product_id)
+        .join(Warehouse, Warehouse.id == Inventory.warehouse_id)
+        .filter(Product.company_id == cid, Warehouse.company_id == cid)
+        .scalar() or 0
+    )
+    return (
+        f"Inventario: {units} unidad(es) en {total} registro(s) de existencias.\n"
+        f"- Con stock bajo (en su mínimo o por debajo): {low}\n"
+        "Pregunta «¿Qué productos tienen stock bajo?» para ver cuáles reponer."
+    )
+
+
 def _events(db: Session, cid: int) -> str:
     rows = db.query(Event).filter(Event.company_id == cid).order_by(Event.id.desc()).limit(5).all()
     if not rows:
@@ -191,6 +232,7 @@ HELP = (
     "- «¿Cuántos clientes tengo?»\n"
     "- «Productos con precio mayor a 100»\n"
     "- «¿Qué bodegas tengo?»\n"
+    "- «¿Qué productos tienen stock bajo?»\n"
     "- «Actividad reciente»\n"
     "- «Revisa la calidad de mis datos»\n"
     "- «Busca <nombre>»"
@@ -215,11 +257,13 @@ def chat(body: ChatRequest, db: Session = Depends(get_db), current_user: User = 
         _has(t, "reciente") and not _has(t, "cliente", "producto", "bodega", "almacen")
     ):
         intent, reply = "events", _events(db, cid)
+    elif _has(t, "stock", "existencia", "inventario", "agotad", "reponer"):
+        intent, reply = "inventory", _inventory(db, cid, t)
     elif _has(t, "cliente"):
         intent, reply = "customers", _customers(db, cid, t)
     elif _has(t, "producto", "precio", "sku", "articulo"):
         intent, reply = "products", _products(db, cid, t)
-    elif _has(t, "bodega", "almacen", "inventario"):
+    elif _has(t, "bodega", "almacen"):
         intent, reply = "warehouses", _warehouses(db, cid, t)
     else:
         intent = "fallback"
