@@ -1,5 +1,16 @@
 # EDITH — Registro diario
 
+## 2026-12-05 — Despliegue de `f94009a` en Render
+
+Render completó el despliegue del commit `f94009a` de `master` el 5 de diciembre a las 15:52:36, hora de Bogotá (20:52:36 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dca7im49v7es73fh8j5g).
+
+Tras el despliegue se verificaron ambas rutas de salud en producción.
+
+| Ruta | GET | HEAD |
+|---|---|---|
+| `/health` | 200 OK | 200 OK |
+| `/health/db` | 200 OK | 200 OK |
+
 ## 2026-12-05 — Despliegue de `5114388` en Render
 
 Render completó el despliegue del commit `5114388` de `master` el 5 de diciembre a las 15:03:35, hora de Bogotá (20:03:35 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dca6rhe7bikc739hso2g).
