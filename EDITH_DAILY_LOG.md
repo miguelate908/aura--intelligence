@@ -7,6 +7,7 @@
 - **Supervisión:** pasan 55 pruebas, también con Python 3.11 y `-W error`. `pip-audit`, `pip check` y `npm audit` están limpios y el frontend compila. Producción responde 200 en `/health`, `/health/db` y `/`, y 401 en `/inventory` sin sesión. HSTS sigue presente.
 - **Con PostgreSQL 16 local:** se verificaron el guardado de existencias con sesión, sus eventos y el borrado en cascada al eliminar un producto, que el 01-12 quedaron sin probar.
 - **Mejora:** el asistente responde «¿Qué productos tienen stock bajo?» con la lista de existencias en su mínimo o por debajo, ordenada por faltante. «Inventario» da el total de unidades. Antes respondía con las bodegas o con «No tengo información».
+- **Acuerdo de referidos (aprobado por ti):** la cláusula 8 de `KIT-VENTAS.md` permite al contador mencionar las existencias por bodega y el stock bajo. Sigue prohibido prometer entradas y salidas, pedidos, ventas, kárdex, costo del inventario, alertas automáticas, integraciones o IA.
 - **Comercial:** acción propuesta, un «Diagnóstico de inventario de cierre» para contadores y ferreterías. No se envió nada. Clientes: ninguno. Ingresos: COP 0.
 
 ## 2026-12-04 — Despliegue de `4c9bc77` en Render
