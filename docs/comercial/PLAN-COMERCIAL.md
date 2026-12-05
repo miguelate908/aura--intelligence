@@ -14,7 +14,8 @@ Fecha: 16 de noviembre de 2026 · Supuesto de mercado: Colombia, precios en COP 
 | Asistente de consultas por reglas (resúmenes, conteos, filtros de precio, búsqueda) | Operativo | Sí, presentándolo como "consultas en lenguaje sencillo", **no** como IA |
 | Importación masiva desde Excel/CSV | **Añadido en este plan** | Imprescindible para pilotos |
 | Datos de demostración para ventas | **Añadido en este plan** | Imprescindible para demos |
-| Inventario con cantidades, pedidos, ventas | No existe | No prometer |
+| Existencias por producto y bodega con cantidad mínima; stock bajo y agotados en el panel y en el asistente | Operativo (desde el 01-12-2026; asistente desde el 05-12-2026). Las existencias se registran una a una, sin importación desde Excel/CSV | Sí, como control de existencias y de stock bajo |
+| Entradas y salidas, pedidos, ventas, kárdex, costo del inventario, alertas automáticas | No existe | No prometer |
 | Varios usuarios por empresa | No existe (1 usuario administrador) | No prometer; vender por empresa |
 | Integraciones (ERP, Siigo, Alegra, Shopify) | No existe | No prometer |
 | IA generativa, oportunidades y riesgos | En desarrollo | Solo como hoja de ruta |

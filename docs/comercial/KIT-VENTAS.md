@@ -100,9 +100,10 @@ Muestra la sección "Estado del producto" si preguntan por algo que no existe. N
 > - Carga inicial desde Excel/CSV de hasta 5.000 registros.
 > - Configuración de la cuenta de [Empresa].
 > - Dos sesiones de trabajo: arranque (semana 1) y revisión de resultados (semana 4).
-> - Informe de hallazgos: duplicados, campos incompletos, relaciones detectadas y recomendaciones.
+> - Registro de existencias por producto y bodega, con su cantidad mínima, para [número] referencias acordadas con [Empresa]. Las existencias se registran una a una en EDITH: no se importan desde Excel/CSV.
+> - Informe de hallazgos: duplicados, campos incompletos, relaciones detectadas, productos en su mínimo o por debajo, o agotados, y recomendaciones.
 >
-> **Fuera del alcance.** Integraciones con otros sistemas, inventario con cantidades, varios usuarios por empresa, funciones de inteligencia artificial.
+> **Fuera del alcance.** Integraciones con otros sistemas, entradas y salidas de inventario, pedidos, ventas, kárdex o costo del inventario, alertas automáticas por correo u otro medio, varios usuarios por empresa, funciones de inteligencia artificial.
 >
 > **Inversión.** COP 1.200.000 + IVA si aplica, pago anticipado. El 100 % se descuenta del primer año si [Empresa] contrata un plan anual dentro de los 15 días siguientes al cierre del piloto.
 >
