@@ -1,4 +1,4 @@
-"""Importación masiva de clientes, productos y bodegas (carga inicial de pilotos).
+"""Importación masiva de clientes, productos, bodegas y existencias (carga inicial de pilotos).
 
 El panel convierte el CSV en filas JSON. La importación es todo o nada: si una fila
 falla, no se guarda ninguna y se devuelve la lista de errores por fila.
@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from core.security import get_current_user
 from database import get_db
-from models import Customer, Event, Product, Relationship, User, Warehouse
+from models import Customer, Event, Inventory, Product, Relationship, User, Warehouse
 from schemas import CustomerCreate, ProductCreate, WarehouseCreate
 
 router = APIRouter(prefix="/import", tags=["Import"])
@@ -59,6 +59,118 @@ def _clean(row: dict[str, Any], fields: tuple[str, ...]) -> dict[str, Any]:
         if value not in (None, ""):
             out[key] = value
     return out
+
+
+def _whole_number(value: Any, label: str) -> int:
+    """Cantidad entera >= 0. Acepta "1.250" (miles, Colombia), "1,250" y "10,0"."""
+    if value is None or (isinstance(value, str) and value.strip() == ""):
+        return 0
+    if isinstance(value, bool):
+        raise ValueError(f"{label}: debe ser un número entero")
+    text = normalize_price(value) if isinstance(value, str) else str(value)
+    try:
+        number = float(text)
+    except ValueError:
+        raise ValueError(f"{label}: «{value}» no es un número") from None
+    if not number.is_integer():
+        raise ValueError(f"{label}: debe ser un número entero, sin decimales")
+    if number < 0:
+        raise ValueError(f"{label}: no puede ser negativo")
+    if number > 2_147_483_647:
+        raise ValueError(f"{label}: es demasiado grande")
+    return int(number)
+
+
+def _key(value: Any) -> str:
+    return " ".join(str(value).split()).lower() if value is not None else ""
+
+
+@router.post("/inventory")
+def import_inventory(
+    body: ImportRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Existencias por SKU y nombre de bodega. Crea o actualiza; todo o nada."""
+    cid = current_user.company_id  # siempre la empresa del token
+
+    products: dict[str, list[Product]] = {}
+    for product in db.query(Product).filter(Product.company_id == cid):
+        products.setdefault(_key(product.sku), []).append(product)
+    warehouses: dict[str, list[Warehouse]] = {}
+    for warehouse in db.query(Warehouse).filter(Warehouse.company_id == cid):
+        warehouses.setdefault(_key(warehouse.name), []).append(warehouse)
+
+    errors: list[dict[str, Any]] = []
+    valid: list[tuple[Product, Warehouse, int, int]] = []
+    seen: set[tuple[int, int]] = set()
+    for index, raw in enumerate(body.rows, start=1):
+        sku, name = _key(raw.get("sku")), _key(raw.get("warehouse"))
+        problems = []
+        if not sku:
+            problems.append("falta el SKU")
+        elif sku not in products:
+            problems.append(f"el SKU {str(raw.get('sku')).strip()} no existe en tus productos")
+        elif len(products[sku]) > 1:
+            problems.append(f"el SKU {str(raw.get('sku')).strip()} está repetido en tus productos")
+        if not name:
+            problems.append("falta la bodega")
+        elif name not in warehouses:
+            problems.append(f"la bodega «{str(raw.get('warehouse')).strip()}» no existe")
+        elif len(warehouses[name]) > 1:
+            problems.append(f"hay varias bodegas llamadas «{str(raw.get('warehouse')).strip()}»")
+        try:
+            quantity = _whole_number(raw.get("quantity"), "Existencias")
+        except ValueError as exc:
+            problems.append(str(exc))
+        try:
+            minimum = _whole_number(raw.get("minimum_quantity"), "Mínimo")
+        except ValueError as exc:
+            problems.append(str(exc))
+        if not problems:
+            product, warehouse = products[sku][0], warehouses[name][0]
+            if (product.id, warehouse.id) in seen:
+                problems.append(f"SKU {product.sku} en «{warehouse.name}» repetido en el archivo")
+            else:
+                seen.add((product.id, warehouse.id))
+                valid.append((product, warehouse, quantity, minimum))
+        if problems:
+            errors.append({"row": index, "error": "; ".join(problems)})
+        if len(errors) >= MAX_ERRORS:
+            break
+
+    if errors:
+        raise HTTPException(status_code=422, detail={"message": "No se importó ninguna fila", "errors": errors})
+
+    product_ids = {p.id for p, _, _, _ in valid}
+    current = {
+        (item.product_id, item.warehouse_id): item
+        for item in db.query(Inventory).filter(Inventory.product_id.in_(product_ids))
+    }
+    created = updated = 0
+    try:
+        for product, warehouse, quantity, minimum in valid:
+            item = current.get((product.id, warehouse.id))
+            if item is None:
+                item = Inventory(product_id=product.id, warehouse_id=warehouse.id)
+                db.add(item)
+                created += 1
+            else:
+                updated += 1
+            item.quantity = quantity
+            item.minimum_quantity = minimum
+        db.add(Event(
+            company_id=cid,
+            event_type="inventory.imported",
+            entity_type="inventory",
+            description=f"Importación de existencias: {created} nueva(s) y {updated} actualizada(s)",
+        ))
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    return {"imported": created + updated, "created": created, "updated": updated}
 
 
 @router.post("/{entity}")
