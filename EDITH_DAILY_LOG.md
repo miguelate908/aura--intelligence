@@ -1,5 +1,40 @@
 # EDITH — Registro diario
 
+## 2026-12-06 — Supervisión diaria y lista de reposición en Inventario
+
+**Rama:** `claude/laughing-curie-69v5y4`, creada desde `master` (`464b07f`). Está sin fusionar y requiere tu revisión. No se envió ni se publicó nada.
+
+### Supervisión
+
+| Verificación | Resultado |
+|---|---|
+| Render, servicio `aura-intelligence` | Despliegue de `464b07f` en estado `live`, terminado el 5-12-2026 a las 20:59:52 UTC. Ese despliegue no estaba anotado en este registro. |
+| `/health` y `/health/db` (GET y HEAD) | 200; `/health/db` devuelve `{"status":"ok","database":"ok"}`, así que la conexión a PostgreSQL funciona |
+| `/auth/config` | `registration_enabled: false` |
+| Pruebas del backend (`pytest`) | 54 passed |
+| `pip check` / `pip-audit -r requirements.txt` | Sin conflictos / sin vulnerabilidades conocidas |
+| `npm ci` + `npm run build` (incluye `tsc`) | Compila sin errores |
+| `npm audit` | 0 vulnerabilidades |
+| PR abiertos | Ninguno |
+
+Observación menor: `HEAD /auth/config` responde 405. No afecta a los monitores, que usan `/health`.
+
+### Mejora: lista de reposición exportable
+
+- **Objetivo.** El encargado de compras de un distribuidor sabe qué pedir sin tener que copiar a mano la tabla de inventario.
+- **Justificación.** El panel ya marcaba el "stock bajo", pero no había forma de filtrarlo ni sacarlo del sistema. Esta lista convierte el dato en una acción de compra y sirve para mostrar valor en las demos a distribuidores, que son el cliente ideal del plan comercial. Solo cambia el frontend; no hay cambios en la base ni en la API.
+- **Cambios en `frontend/src/pages/Inventory.tsx`.**
+  - Casilla "Solo por reponer (N)", que filtra la tabla a las filas con existencias en el mínimo o por debajo, con la misma regla que el resumen del panel.
+  - Columna "Faltante" (mínimo − existencias, nunca negativa) y estado "Agotado" cuando las existencias son 0.
+  - Botón "Exportar lista de reposición", que descarga `reposicion-AAAA-MM-DD.csv` con SKU, producto, bodega, existencias, mínimo, faltante y estado. Usa el mismo formato CSV que el resto del panel (`;`, BOM para Excel y neutralización de fórmulas).
+- **Criterio de aceptación.** Con tres productos en una bodega (0/5, 3/10 y 50/10), el filtro muestra 2 filas, y el CSV contiene exactamente esas 2 filas, con faltantes 5 y 7 y estados "Agotado" y "Stock bajo". Se comprobó con `uvicorn` local (SQLite temporal) y Chromium: se cumplió y no hubo errores en la consola.
+
+### Comercial, monetización y finanzas
+
+- **Acción comercial propuesta.** Agregar la lista de reposición al guion de demostración para distribuidores: cargar productos y bodegas con los CSV de `docs/comercial/plantillas/demo/`, registrar dos existencias bajo el mínimo y exportar la lista. Así la demo termina con un resultado que el prospecto se lleva en Excel. Requiere tu aprobación antes de usarla con un prospecto.
+- **Clientes confirmados:** ninguno. **Ingresos registrados:** COP 0. No se contactó a ninguna empresa.
+- **Costos.** Sin cambios en la infraestructura declarada en `render.yaml` (web `starter` y PostgreSQL `basic-256mb`). No se hicieron compras ni suscripciones.
+
 ## 2026-12-05 — Despliegue de `f94009a` en Render
 
 Render completó el despliegue del commit `f94009a` de `master` el 5 de diciembre a las 15:52:36, hora de Bogotá (20:52:36 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dca7im49v7es73fh8j5g).
