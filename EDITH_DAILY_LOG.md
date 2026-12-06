@@ -1,5 +1,18 @@
 # EDITH — Registro diario
 
+## 2026-12-06 — Despliegue manual de `976666c` en producción
+
+Render publicó el commit [`976666c` de `master`](https://github.com/miguelate908/aura--intelligence/commit/976666c35edc602fd1b0f93c4189aa8484392986) mediante un despliegue manual del servicio `aura-intelligence` y lo marcó como `Live`. [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dcap1g0jo6nc73c5ulmg).
+
+Tras la publicación se verificó que la [portada de producción](https://www.edith-intelligence.com/) mostraba el encabezado «Servicios tecnológicos para organizar tu operación.» y las cinco líneas de negocio de EDITH (Solutions, Systems, Intelligence, Continuity y Partners).
+
+| Comprobación en producción | Estado HTTP | Respuesta |
+|---|---|---|
+| GET `/health` | 200 | `{"status":"ok"}` |
+| GET `/health/db` | 200 | `{"status":"ok","database":"ok"}` |
+
+Después del despliegue se confirmó que **Auto-Deploy** seguía en **Off** para la rama `master`. [Configuración del servicio](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/settings).
+
 ## 2026-12-06 — Estrategia de servicios tecnológicos preparada para revisión
 
 Base de trabajo `master` en `464b07f`. La portada y el [portafolio corporativo](docs/ESTRATEGIA-EDITH.md) presentan cinco líneas de negocio. El plan y el kit comercial distinguen las existencias implementadas del alcance del piloto de datos. La hoja de ruta recoge los criterios para evaluar IA, continuidad y alianzas. Se conservaron las tarifas documentadas y se identificaron las comisiones adicionales pendientes de formalización.
