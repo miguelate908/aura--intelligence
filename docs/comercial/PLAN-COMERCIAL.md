@@ -4,6 +4,8 @@ Fecha: 16 de noviembre de 2026 · Supuesto de mercado: Colombia, precios en COP 
 
 ---
 
+La [estrategia corporativa y hoja de ruta](../ESTRATEGIA-EDITH.md) organiza esta oferta por línea de negocio. Las condiciones económicas se consultan en las secciones 4 y 6 de este plan.
+
 ## 1. Diagnóstico honesto: qué se puede vender hoy
 
 | Capacidad | Estado real | ¿Vendible? |
@@ -12,12 +14,13 @@ Fecha: 16 de noviembre de 2026 · Supuesto de mercado: Colombia, precios en COP 
 | Eventos automáticos (historial de altas) | Operativo | Sí, como trazabilidad básica |
 | Grafo de relaciones empresa → clientes / productos / bodegas | Operativo | Sí, es el diferenciador visual en la demo |
 | Asistente de consultas por reglas (resúmenes, conteos, filtros de precio, búsqueda) | Operativo | Sí, presentándolo como "consultas en lenguaje sencillo", **no** como IA |
-| Importación masiva desde Excel/CSV | **Añadido en este plan** | Imprescindible para pilotos |
-| Datos de demostración para ventas | **Añadido en este plan** | Imprescindible para demos |
-| Inventario con cantidades, pedidos, ventas | No existe | No prometer |
+| Importación CSV de clientes, productos y bodegas (exportar primero las hojas de Excel a CSV) | Implementada | Imprescindible para pilotos |
+| Datos de demostración para ventas | Archivos sintéticos en `plantillas/demo/` | Imprescindible para demos |
+| Existencias y mínimos por producto y bodega | Implementados en el panel y la API | Demostración con datos sintéticos. Validar concurrencia antes de comprometer una operación real |
+| Pedidos y ventas | Sin módulo verificado | Fuera de la oferta |
 | Varios usuarios por empresa | No existe (1 usuario administrador) | No prometer; vender por empresa |
 | Integraciones (ERP, Siigo, Alegra, Shopify) | No existe | No prometer |
-| IA generativa, oportunidades y riesgos | En desarrollo | Solo como hoja de ruta |
+| IA generativa, oportunidades y riesgos | Propuesta | Solo como hoja de ruta |
 | Cobro automático / suscripciones en la plataforma | No existe | No hace falta en los primeros 10 clientes |
 
 **Conclusión.** EDITH aún no es un SaaS de autoservicio: nadie va a registrarse solo, cargar datos a mano y pagar con tarjeta. Sí es suficiente para una **oferta híbrida servicio + software**: tú cargas y organizas los datos del cliente, EDITH es la herramienta donde los ve, y cobras por el resultado (orden y visibilidad), no por las funciones. Los ingresos de servicio financian el producto, y cada piloto te dice qué construir a continuación.
@@ -72,7 +75,7 @@ Se vende **por empresa**, no por usuario (aún no hay multiusuario).
 | **Piloto EDITH 30 días** | **COP 1.200.000** pago único (≈ USD 300) | Carga inicial desde Excel/CSV (hasta 5.000 registros), configuración de la cuenta, 2 sesiones de trabajo, informe de hallazgos sobre la calidad y organización de los datos | Puerta de entrada. 100 % acreditable al plan anual si contratan en los 15 días siguientes |
 | **Plan Esencial** | **COP 290.000 / mes** | Cuenta de empresa, hasta 10.000 registros, una recarga mensual asistida, soporte por correo en 2 días hábiles | Pymes pequeñas |
 | **Plan Profesional** | **COP 690.000 / mes** | Hasta 50.000 registros, recargas asistidas ilimitadas, reunión mensual de revisión con informe, soporte por WhatsApp en 1 día hábil, prioridad en la hoja de ruta | Cliente objetivo |
-| **Desarrollo a medida** | Desde COP 3.500.000 (cotización) | Módulo o integración que el cliente necesite (p. ej. inventario con cantidades, importación desde su software) | Financia producto; lo desarrollado entra al producto general |
+| **Desarrollo a medida** | Desde COP 3.500.000 (cotización) | Módulo o integración que el cliente necesite (p. ej. importación desde su software) | Financia producto; lo desarrollado entra al producto general |
 
 - **Pago anual:** 2 meses gratis (10 × mensualidad). Prioriza vender anual: mejora tu caja.
 - **Descuento de fundador:** los 5 primeros clientes conservan su precio de por vida a cambio de un testimonio y permiso para usar su logo. No des otros descuentos.
@@ -216,7 +219,7 @@ Escenario conservador (la mitad de pilotos y conversión): ~6 clientes y ≈ COP
 ### Semanas 7–12: convertir y repetir
 - [ ] 3 pilotos pagados más; primeros 2–3 clientes recurrentes.
 - [ ] Primer caso de éxito publicado con permiso.
-- [ ] Decidir la siguiente funcionalidad grande según lo que pidieron los pilotos (inventario con cantidades, importación desde software contable o asistente con IA).
+- [ ] Decidir la siguiente funcionalidad grande según lo que pidieron los pilotos (mejoras de inventario, importación desde software contable o asistente con IA).
 - [ ] Si hay ≥ 5 clientes: límites por plan en el código y evaluar cobro recurrente automático.
 
 ---
@@ -227,7 +230,7 @@ Escenario conservador (la mitad de pilotos y conversión): ~6 clientes y ≈ COP
 |---|---|---|
 | 1 | Varios usuarios por empresa con roles | Plan Profesional creíble, ventas a equipos |
 | 2 | Editar y eliminar registros; exportar a Excel | Uso diario real; objeción "¿y si me voy?" |
-| 3 | Inventario con cantidades por bodega y alertas de mínimo | Logística y distribución (ICP primario) |
+| 3 | Validar concurrencia de existencias y evaluar avisos automáticos de mínimo | Logística y distribución (ICP primario) |
 | 4 | Plan y estado de suscripción por empresa, límites de registros | Cobro escalable |
 | 5 | Asistente con IA sobre los datos de la empresa | Diferenciación y precio superior |
 

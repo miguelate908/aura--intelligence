@@ -8,25 +8,12 @@ import EdithLogoLight from "../assets/edith-logo-light.svg";
 import { ThemeToggle } from "../theme";
 import "../landing-extra.css";
 
-const capabilities = [
-  {
-    number: "01",
-    title: "Una visión conectada",
-    text: "Reúne clientes, productos, bodegas y actividad en un mismo contexto operativo.",
-    icon: "◉",
-  },
-  {
-    number: "02",
-    title: "Relaciones que se entienden",
-    text: "Explora cómo se conectan las entidades de tu empresa y sigue cada vínculo con claridad.",
-    icon: "⌘",
-  },
-  {
-    number: "03",
-    title: "Preguntas con contexto",
-    text: "Consulta la información de tu organización con una experiencia conversacional sencilla.",
-    icon: "✳",
-  },
+const services = [
+  ["EDITH Solutions", "Organización de datos", "En el piloto revisamos tus archivos, preparamos la carga y entregamos un informe con las inconsistencias encontradas."],
+  ["EDITH Systems", "Ingeniería de software", "Si tu operación necesita un módulo o una integración, definimos los requisitos y cotizamos el desarrollo por proyecto."],
+  ["EDITH Intelligence", "Consultas y análisis", "La plataforma permite consultar registros por reglas y explorar sus relaciones. Los agentes de IA son una línea de investigación."],
+  ["EDITH Continuity", "Continuidad operativa", "Propuesta de piloto para medir la recuperación de una aplicación en un entorno de pruebas. Su ejecución requiere validar el alcance técnico."],
+  ["EDITH Partners", "Alianzas comerciales", "Línea para estructurar acuerdos de referidos con consultores. Cada colaboración requiere un acuerdo escrito."],
 ];
 
 const problems: [string, string][] = [
@@ -39,7 +26,7 @@ const problems: [string, string][] = [
 ];
 const features: [string, string, "ok" | "dev"][] = [
   ["Clientes y operaciones", "Registro y organización de clientes de tu empresa.", "ok"],
-  ["Productos y bodegas", "Inventario por empresa: productos y almacenes.", "ok"],
+  ["Productos y bodegas", "Consulta existencias y cantidades mínimas por producto y bodega.", "ok"],
   ["Relaciones y eventos", "Eventos automáticos y exploración de relaciones en grafo.", "ok"],
   ["Asistente de consultas", "Responde preguntas sobre clientes, productos, bodegas y actividad con reglas predefinidas. No es IA generativa.", "ok"],
   ["Inteligencia artificial", "Explicaciones y recomendaciones en lenguaje natural.", "dev"],
@@ -47,7 +34,7 @@ const features: [string, string, "ok" | "dev"][] = [
 ];
 const sectorCases: [string, string][] = [
   ["Logística y distribución", "Relacionar bodegas, productos y eventos de movimiento."],
-  ["Comercio y retail", "Conectar clientes con los productos que compran."],
+  ["Comercio y retail", "Consolidar catálogos de clientes y referencias de producto."],
   ["Manufactura", "Seguir referencias de producto por bodega."],
   ["Empresas de tecnología", "Unificar cuentas de clientes y eventos de su relación."],
 ];
@@ -66,7 +53,7 @@ const plans: { name: string; price: string; unit: string; items: string[]; featu
     "Configuración de la cuenta de tu empresa",
     "Dos sesiones de trabajo con nuestro equipo",
     "Informe de hallazgos sobre tus datos",
-    "Se descuenta del plan anual si continúas",
+    "Crédito del 100 % si contratas el plan anual en los 15 días siguientes al piloto",
   ] },
   { name: "Esencial", price: "COP 290.000", unit: "/ mes", items: [
     "Hasta 10.000 registros",
@@ -161,7 +148,7 @@ export default function Landing() {
           <img className="brand-logo on-light" src={EdithLogoLight} alt="" aria-hidden="true" />
         </a>
         <nav className="site-nav" aria-label="Navegación principal">
-          <a href="#capacidades">Soluciones</a>
+          <a href="#capacidades">Servicios</a>
           <a href="#plataforma">Plataforma</a>
           <a href="#sectores">Sectores</a>
           <a href="#planes">Planes</a>
@@ -176,9 +163,9 @@ export default function Landing() {
       <main>
         <section className="hero section-wrap" id="inicio">
           <div className="hero-copy">
-            <div className="eyebrow">EDITH INTELLIGENCE</div>
-            <h1>Convierte los datos de<br className="desktop-break" /> tu empresa en<br className="desktop-break" /> <span className="gradient-text">decisiones<br className="desktop-break" /> inteligentes.</span></h1>
-            <p className="hero-lede">Conecta información, descubre oportunidades y comprende mejor las operaciones de tu negocio con una plataforma de inteligencia empresarial pensada para decidir con fundamento.</p>
+            <div className="eyebrow">Enterprise Intelligence &amp; Technology Services</div>
+            <h1>Servicios tecnológicos para <span className="gradient-text">organizar tu operación.</span></h1>
+            <p className="hero-lede">En EDITH te ayudamos a ordenar clientes, productos y bodegas. Nuestro equipo prepara los datos contigo y nuestra plataforma te permite consultarlos por empresa.</p>
             <div className="hero-actions">
               <a className="button button-primary" href="#solicitud">Solicitar una demostración <span aria-hidden="true">↗</span></a>
               <a className="button button-secondary" href="#plataforma">Explorar la plataforma</a>
@@ -191,7 +178,7 @@ export default function Landing() {
           <div className="section-kicker">01 / EL ENFOQUE</div>
           <div className="intro-copy">
             <h2>De datos dispersos a<br /><span className="muted-heading">una visión compartida.</span></h2>
-            <p>EDITH organiza la información esencial de tu empresa en un espacio donde las entidades y sus relaciones pueden entenderse en conjunto.</p>
+            <p>Empezamos con tus archivos y una pregunta concreta de tu equipo. Identificamos qué datos faltan, acordamos el alcance y revisamos los resultados contigo.</p>
           </div>
           <div className="intro-stamp"><span className="stamp-orbit">◎</span><span>CONOCER<br />CONECTAR<br />DECIDIR</span></div>
         </section>
@@ -206,16 +193,15 @@ export default function Landing() {
 
         <section className="capabilities section-wrap" id="capacidades">
           <div className="section-heading">
-            <div><div className="section-kicker">02 / CAPACIDADES</div><h2>El contexto cambia<br />lo que puedes ver.</h2></div>
-            <p>Una base para entender la operación desde sus piezas y, sobre todo, desde las conexiones entre ellas.</p>
+            <div><div className="section-kicker">Servicios</div><h2>Cómo trabajamos con tu empresa</h2></div>
+            <p>El piloto de datos es el punto de entrada. Las demás líneas tienen su propio alcance y condiciones.</p>
           </div>
           <div className="capability-grid">
-            {capabilities.map((item) => (
-              <article className="capability-card" key={item.number}>
-                <div className="capability-top"><span>{item.number} / 03</span><span className="capability-icon" aria-hidden="true">{item.icon}</span></div>
-                <h3>{item.title}</h3>
-                <p>{item.text}</p>
-                <span className="card-arrow" aria-hidden="true">↗</span>
+            {services.map(([name, title, description]) => (
+              <article className="capability-card" key={name}>
+                <div className="section-kicker">{name}</div>
+                <h3>{title}</h3>
+                <p>{description}</p>
               </article>
             ))}
           </div>
@@ -250,11 +236,11 @@ export default function Landing() {
 
         <section className="section-wrap x-section" id="estado">
           <div className="section-kicker">ESTADO DEL PRODUCTO</div>
-          <h2>Qué está operativo hoy y qué está en desarrollo.</h2>
+          <h2>Funciones de la plataforma y líneas de investigación.</h2>
           <div className="x-grid">
             {features.map(([t, p, st]) => (
               <article className="x-card" key={t}>
-                <span className={`x-badge ${st}`}>{st === "ok" ? "Operativo" : "En desarrollo"}</span>
+                <span className={`x-badge ${st}`}>{st === "ok" ? "Disponible en el software" : "Propuesta"}</span>
                 <h3>{t}</h3><p>{p}</p>
               </article>
             ))}
@@ -281,7 +267,7 @@ export default function Landing() {
               </article>
             ))}
           </div>
-          <p className="x-note">Precio por empresa. Pago anual: dos meses sin costo. Valores antes de impuestos. Desarrollos a medida bajo cotización.</p>
+          <p className="x-note">Precio por empresa. Pago anual: dos meses sin costo. Valores antes de impuestos. Desarrollos a medida desde COP 3.500.000, bajo cotización.</p>
         </section>
 
         <section className="section-wrap x-section" id="seguridad">
@@ -333,7 +319,7 @@ export default function Landing() {
 
       <footer className="site-footer section-wrap">
         <a className="brand footer-brand" href="#inicio" aria-label="EDITH Intelligence, inicio"><img className="brand-logo on-dark" src={EdithLogo} alt="" aria-hidden="true" /><img className="brand-logo on-light" src={EdithLogoLight} alt="" aria-hidden="true" /></a>
-        <span>Inteligencia de datos empresariales.</span>
+        <span>Servicios tecnológicos con software propio.</span>
         <span className="x-foot">
           {SITE.contactEmail && <><a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a> · </>}
           <Link to="/privacidad">Privacidad</Link>

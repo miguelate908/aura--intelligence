@@ -1,5 +1,13 @@
 # EDITH — Registro diario
 
+## 2026-12-06 — Estrategia de servicios tecnológicos preparada para revisión
+
+Base de trabajo `master` en `464b07f`. La portada y el [portafolio corporativo](docs/ESTRATEGIA-EDITH.md) presentan cinco líneas de negocio. El plan y el kit comercial distinguen las existencias implementadas del alcance del piloto de datos. La hoja de ruta recoge los criterios para evaluar IA, continuidad y alianzas. Se conservaron las tarifas documentadas y se identificaron las comisiones adicionales pendientes de formalización.
+
+En una copia aislada pasaron las 54 pruebas del backend con SQLite en memoria. La compilación del frontend completó TypeScript y Vite. Chrome local renderizó la portada con las cinco líneas, los precios y el formulario, además de las rutas de acceso y privacidad. La prueba de navegación no envió solicitudes comerciales.
+
+Pendiente de decisión del fundador sobre la publicación de la rama. La fusión, el despliegue y cualquier contacto comercial requieren aprobación específica.
+
 ## 2026-12-05 — Despliegue de `f94009a` en Render
 
 Render completó el despliegue del commit `f94009a` de `master` el 5 de diciembre a las 15:52:36, hora de Bogotá (20:52:36 UTC). [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dca7im49v7es73fh8j5g).
