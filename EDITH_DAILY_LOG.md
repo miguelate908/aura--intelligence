@@ -1,5 +1,11 @@
 # EDITH — Registro diario
 
+## 2026-12-07 — Supervisión diaria: el asistente responde «¿qué debo reponer?»
+
+La rama `claude/laughing-curie-m4then` está pendiente de revisión. El informe completo está en [`docs/bitacora/2026-12-07.md`](docs/bitacora/2026-12-07.md).
+
+En producción, el despliegue `976666c` está `live` y `/health` y `/health/db` responden 200. Con Python 3.11 pasan las 59 pruebas. El frontend compila y `pip-audit` y `npm audit` no encuentran vulnerabilidades. Antes de este cambio, el asistente respondía a «productos con stock bajo» con la lista de productos recientes. Ahora contesta con las existencias que están en el mínimo o por debajo, con los agotados primero y filtradas por empresa. Se comprobó con PostgreSQL 16. Clientes confirmados: ninguno. Ingresos: COP 0.
+
 ## 2026-12-06 — Despliegue manual de `976666c` en producción
 
 Render publicó el commit [`976666c` de `master`](https://github.com/miguelate908/aura--intelligence/commit/976666c35edc602fd1b0f93c4189aa8484392986) mediante un despliegue manual del servicio `aura-intelligence` y lo marcó como `Live`. [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dcap1g0jo6nc73c5ulmg).
