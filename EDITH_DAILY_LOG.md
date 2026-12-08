@@ -1,5 +1,13 @@
 # EDITH — Registro diario
 
+## 2026-12-08 — Supervisión diaria y detección de productos duplicados con distinto SKU
+
+Rama `claude/laughing-curie-y0vvcq` desde `master` (`1934206`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-08.md`](docs/bitacora/2026-12-08.md).
+
+- **Estado:** 55/55 pruebas (Python 3.11), CI equivalente 24/24, frontend compila, `pip-audit` y `npm audit` sin vulnerabilidades. Flujo completo verificado en PostgreSQL 16 local, sin errores 500. Producción (`976666c`) responde 200 en `/health` y `/health/db`. HSTS ya activo; falta CSP.
+- **Mejora:** «Revisa la calidad de mis datos» señala ahora los productos con nombre equivalente y SKU distinto (por ejemplo, `TOR-001` «caja x100» y `TOR-002` «caja 100»). Respeta el aislamiento por empresa y tarda unos 0,1 s con 5.000 productos.
+- **Clientes confirmados:** ninguno. **Ingresos:** COP 0. No se contactó ni publicó nada.
+
 ## 2026-12-06 — Despliegue manual de `976666c` en producción
 
 Render publicó el commit [`976666c` de `master`](https://github.com/miguelate908/aura--intelligence/commit/976666c35edc602fd1b0f93c4189aa8484392986) mediante un despliegue manual del servicio `aura-intelligence` y lo marcó como `Live`. [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dcap1g0jo6nc73c5ulmg).

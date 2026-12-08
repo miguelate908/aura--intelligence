@@ -287,3 +287,35 @@ def test_assistant_data_quality_flags_issues_only_for_own_company():
     assert reply_b.json()["intent"] == "quality"
     assert "Todavía no hay datos que revisar" in reply_b.json()["reply"]
     assert "ana" not in reply_b.json()["reply"].lower()
+
+
+def test_assistant_data_quality_flags_similar_product_names_with_different_sku():
+    token_a = register("Empresa A", "similar-a@example.com")
+    token_b = register("Empresa B", "similar-b@example.com")
+    headers_a = {"Authorization": f"Bearer {token_a}"}
+    headers_b = {"Authorization": f"Bearer {token_b}"}
+
+    for body in (
+        {"company_id": 1, "sku": "TOR-001", "name": "Tornillo drywall 6x1 (caja x100)", "price": 18500},
+        {"company_id": 1, "sku": "TOR-009", "name": "tornillo  DRYWALL 6x1 caja 100", "price": 18000},
+        {"company_id": 1, "sku": "PIN-020", "name": "Pintura vinilo blanco galón", "price": 62900},
+        {"company_id": 1, "sku": "PIN-021", "name": "Pintura vinilo azul galón", "price": 62900},
+        {"company_id": 1, "sku": "TOR-016", "name": "Tornillo drywall 6x1 (caja x1000)", "price": 150000},
+    ):
+        assert client.post("/products/", headers=headers_a, json=body).status_code == 200
+    # Mismo nombre en otra empresa: no debe cruzarse con la empresa A.
+    assert client.post(
+        "/products/", headers=headers_b,
+        json={"company_id": 2, "sku": "OTRA-1", "name": "Tornillo drywall 6x1 caja x100", "price": 1},
+    ).status_code == 200
+
+    text_a = client.post("/assistant/chat", headers=headers_a, json={"message": "Revisa la calidad de mis datos"}).json()["reply"]
+    text_b = client.post("/assistant/chat", headers=headers_b, json={"message": "Revisa la calidad de mis datos"}).json()["reply"]
+
+    assert "Posible producto duplicado con distinto SKU: TOR-001" in text_a
+    assert "TOR-009" in text_a
+    assert "TOR-016" not in text_a  # x1000 es otra presentación
+    assert "PIN-020" not in text_a and "PIN-021" not in text_a  # color distinto
+    assert "OTRA-1" not in text_a
+    assert "Posible producto duplicado" not in text_b
+    assert "TOR-001" not in text_b

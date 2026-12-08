@@ -147,6 +147,39 @@ def _dupes(db: Session, column, cid: int, model) -> list:
     )
 
 
+_NAME_STOPWORDS = {"de", "del", "la", "el", "los", "las", "con", "por", "para", "y", "x", "en"}
+
+
+def _name_key(name: str) -> frozenset:
+    """Clave para comparar nombres de producto sin importar mayúsculas, tildes,
+    signos, orden de las palabras ni la «x» de las presentaciones (x100 = 100)."""
+    words = re.sub(r"[^a-z0-9/]+", " ", _norm(name or "")).split()
+    words = [re.sub(r"^x(?=\d)", "", w) for w in words]
+    return frozenset(w for w in words if w and w not in _NAME_STOPWORDS)
+
+
+def _similar_products(db: Session, cid: int) -> list[list[Product]]:
+    """Grupos de productos con nombre equivalente y SKU distinto (posibles duplicados)."""
+    groups: dict[frozenset, list[Product]] = {}
+    rows = (
+        db.query(Product)
+        .filter(Product.company_id == cid, func.coalesce(func.trim(Product.name), "") != "")
+        .order_by(Product.id)
+        .all()
+    )
+    for p in rows:
+        key = _name_key(p.name)
+        if key:
+            groups.setdefault(key, []).append(p)
+    out = []
+    for items in groups.values():
+        skus = {(p.sku or "").strip().lower() for p in items}
+        if len(items) > 1 and len(skus) > 1:
+            out.append(items)
+    out.sort(key=lambda g: (-len(g), g[0].id))
+    return out[:5]
+
+
 def _quality(db: Session, cid: int) -> str:
     customers = _count(db, Customer, cid)
     products = _count(db, Product, cid)
@@ -179,6 +212,9 @@ def _quality(db: Session, cid: int) -> str:
             findings.append(f"{zero} de {products} producto(s) con precio 0 o sin precio.")
         for sku, n in _dupes(db, Product.sku, cid, Product):
             findings.append(f"SKU repetido en {n} productos: {sku}")
+        for group in _similar_products(db, cid):
+            listed = " · ".join(f"{p.sku or 'sin SKU'} «{p.name.strip()}»" for p in group)
+            findings.append(f"Posible producto duplicado con distinto SKU: {listed}")
     header = f"Revisión de calidad de datos ({customers} cliente(s), {products} producto(s)):"
     if not findings:
         return header + "\nNo encontré problemas: sin duplicados, sin precios en 0 y todos los clientes tienen un dato de contacto."

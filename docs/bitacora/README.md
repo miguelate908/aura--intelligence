@@ -12,4 +12,4 @@ Son informes históricos. Describen el estado del proyecto en su fecha (ramas, n
 
 Los informes del 22-11 y del 23-11, enlazados desde `EDITH_DAILY_LOG.md`, están en commits que ya no pertenecen a ninguna rama y no se recuperaron aquí.
 
-Desde el 2026-11-30 las rutinas diarias guardan aquí su informe en la propia rama del día (`2026-11-30.md`, `2026-12-01.md`).
+Desde el 2026-11-30 las rutinas diarias guardan aquí su informe en la propia rama del día (`2026-11-30.md`, `2026-12-01.md`, `2026-12-08.md`).
