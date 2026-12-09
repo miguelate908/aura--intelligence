@@ -1,5 +1,14 @@
 # EDITH — Registro diario
 
+## 2026-12-09 — Supervisión diaria: integración de las ramas del 06, 07 y 08-12
+
+Rama `claude/laughing-curie-uoktj0` desde `master` (`1934206`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-09.md`](docs/bitacora/2026-12-09.md).
+
+- **Estado:** producción responde 200 en `/health` y `/health/db`; HSTS activo, sin CSP. 60/60 pruebas (Python 3.11, `-W error`), `pip-audit` y `npm audit` sin vulnerabilidades, frontend compila. Flujo verificado en PostgreSQL 16 local sin errores 500.
+- **Hallazgo:** 7 ramas diarias sin fusionar desde el 02-12; el asistente de stock se implementó 4 veces y la importación de existencias, 2.
+- **Mejora:** esta rama reúne sin cambios de código `y0vvcq` (duplicados con distinto SKU), `69v5y4` (lista de reposición exportable) y `m4then` (asistente «¿qué debo reponer?»). Se recomienda fusionarla y dar por sustituidas `hlsl85`, `squkzu` y `rr4vw6`. De `1ymzk3` solo falta rescatar la importación de existencias. No se borró ninguna rama.
+- **Clientes confirmados:** ninguno. **Ingresos:** COP 0. No se contactó ni publicó nada.
+
 ## 2026-12-08 — Supervisión diaria y detección de productos duplicados con distinto SKU
 
 Rama `claude/laughing-curie-y0vvcq` desde `master` (`1934206`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-08.md`](docs/bitacora/2026-12-08.md).
