@@ -1,5 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api } from "../api";
+import { toCsv } from "../csv";
 
 type Product = { id: number; sku: string; name: string };
 type Warehouse = { id: number; name: string; location: string | null };
@@ -13,6 +14,11 @@ type Stock = {
   minimum_quantity: number;
 };
 
+// Stock bajo = existencias en el mínimo o por debajo (misma regla que el resumen del panel).
+const isLow = (row: Stock) => row.quantity <= row.minimum_quantity;
+const shortfall = (row: Stock) => Math.max(row.minimum_quantity - row.quantity, 0);
+const statusLabel = (row: Stock) => (row.quantity === 0 ? "Agotado" : isLow(row) ? "Stock bajo" : "Disponible");
+
 export default function Inventory() {
   const [products, setProducts] = useState<Product[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
@@ -21,6 +27,7 @@ export default function Inventory() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [onlyLow, setOnlyLow] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -68,6 +75,21 @@ export default function Inventory() {
     }
   };
 
+  const skuById = new Map(products.map((p) => [p.id, p.sku]));
+  const lowRows = rows.filter(isLow);
+  const visible = onlyLow ? lowRows : rows;
+
+  // Lista de reposición: solo lo que está en el mínimo o por debajo, con el faltante para llegar al mínimo.
+  const exportRestock = () => {
+    const data = lowRows.map((r) => [skuById.get(r.product_id) ?? "", r.product_name, r.warehouse_name, r.quantity, r.minimum_quantity, shortfall(r), statusLabel(r)]);
+    const blob = new Blob([toCsv(["SKU", "Producto", "Bodega", "Existencias", "Mínimo", "Faltante para el mínimo", "Estado"], data)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `reposicion-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 0);
+  };
+
   return (
     <>
       <h2>Inventario</h2>
@@ -104,17 +126,28 @@ export default function Inventory() {
       )}
       {error && <p className="err" role="alert">{error}</p>}
       {notice && <p className="ok" role="status">{notice}</p>}
+      {rows.length > 0 && (
+        <div className="card" style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
+          <label style={{ display: "flex", gap: "6px", alignItems: "center", margin: 0 }}>
+            <input type="checkbox" checked={onlyLow} onChange={(e) => setOnlyLow(e.target.checked)} style={{ width: "auto" }} />
+            Solo por reponer ({lowRows.length})
+          </label>
+          <button type="button" className="ghost" disabled={lowRows.length === 0} onClick={exportRestock}
+            title="Descarga en un archivo para Excel los productos en el mínimo o por debajo, con el faltante para llegar al mínimo">Exportar lista de reposición</button>
+        </div>
+      )}
       <div className="card tw">
-        {loading ? <span className="mut">Cargando inventario…</span> : rows.length === 0 ? <span className="mut">Aún no hay existencias registradas.</span> : (
+        {loading ? <span className="mut">Cargando inventario…</span> : rows.length === 0 ? <span className="mut">Aún no hay existencias registradas.</span> : visible.length === 0 ? <span className="mut">Nada por reponer: todas las existencias están por encima del mínimo.</span> : (
           <table>
-            <thead><tr><th>Producto</th><th>Bodega</th><th>Existencias</th><th>Mínimo</th><th>Estado</th></tr></thead>
-            <tbody>{rows.map((row) => (
+            <thead><tr><th>Producto</th><th>Bodega</th><th>Existencias</th><th>Mínimo</th><th>Faltante</th><th>Estado</th></tr></thead>
+            <tbody>{visible.map((row) => (
               <tr key={row.id}>
                 <td>{row.product_name}</td>
                 <td>{row.warehouse_name}</td>
                 <td>{row.quantity}</td>
                 <td>{row.minimum_quantity}</td>
-                <td className={row.quantity <= row.minimum_quantity ? "err" : "ok"}>{row.quantity <= row.minimum_quantity ? "Stock bajo" : "Disponible"}</td>
+                <td>{shortfall(row) || "–"}</td>
+                <td className={isLow(row) ? "err" : "ok"}>{statusLabel(row)}</td>
               </tr>
             ))}</tbody>
           </table>
