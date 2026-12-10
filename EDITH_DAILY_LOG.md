@@ -1,5 +1,14 @@
 # EDITH — Registro diario
 
+## 2026-12-10 — Supervisión diaria: importar existencias desde CSV
+
+Rama `claude/laughing-curie-arg6e9`, creada sobre la del 09-12 (`claude/laughing-curie-uoktj0`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-10.md`](docs/bitacora/2026-12-10.md).
+
+- Producción sana (`/health` y `/health/db` 200). 65/65 pruebas, `pip-audit` y `npm audit` limpios. El flujo de la demo se verificó en PostgreSQL 16.
+- Mejora: `POST /import/inventory` y el control «Importar existencias desde CSV» en Inventario, portados de `1ymzk3`. Se corrigió un fallo: un Mínimo vacío ya no borra el mínimo configurado y una fila sin cantidad se rechaza.
+- Al fusionar esta rama quedan sustituidas las 8 ramas diarias pendientes. No se borró ninguna.
+- Clientes confirmados: ninguno. Ingresos: COP 0.
+
 ## 2026-12-09 — Supervisión diaria: integración de las ramas del 06, 07 y 08-12
 
 Rama `claude/laughing-curie-uoktj0` desde `master` (`1934206`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-09.md`](docs/bitacora/2026-12-09.md).
