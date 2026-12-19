@@ -1,5 +1,44 @@
 # EDITH — Registro diario
 
+## 2026-12-19 — EDITH-001-C: consolidación controlada
+
+- Rama `edith/core-consolidation` desde `26a7defaa3d4929df2037a5db604ad44bc4ac81f`, sin fusionar.
+- SKU visible en las respuestas de reposición; consultas de importación limitadas por empresa en producto y bodega; HTTP 409 y rollback ante conflictos de integridad.
+- Pruebas de regresión para SKU, aislamiento, bodegas ambiguas y rollback de existencias y eventos. CI ampliada a toda la suite backend.
+- Validación funcional pendiente de los resultados de CI del PR en borrador. No se autoriza despliegue ni modificación de bases de datos de producción.
+
+## 2026-12-10 — Supervisión diaria: importar existencias desde CSV
+
+Rama `claude/laughing-curie-arg6e9`, creada sobre la del 09-12 (`claude/laughing-curie-uoktj0`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-10.md`](docs/bitacora/2026-12-10.md).
+
+- Producción sana (`/health` y `/health/db` 200). 65/65 pruebas, `pip-audit` y `npm audit` limpios. El flujo de la demo se verificó en PostgreSQL 16.
+- Mejora: `POST /import/inventory` y el control «Importar existencias desde CSV» en Inventario, portados de `1ymzk3`. Se corrigió un fallo: un Mínimo vacío ya no borra el mínimo configurado y una fila sin cantidad se rechaza.
+- Al fusionar esta rama quedan sustituidas las 8 ramas diarias pendientes. No se borró ninguna.
+- Clientes confirmados: ninguno. Ingresos: COP 0.
+
+## 2026-12-09 — Supervisión diaria: integración de las ramas del 06, 07 y 08-12
+
+Rama `claude/laughing-curie-uoktj0` desde `master` (`1934206`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-09.md`](docs/bitacora/2026-12-09.md).
+
+- **Estado:** producción responde 200 en `/health` y `/health/db`; HSTS activo, sin CSP. 60/60 pruebas (Python 3.11, `-W error`), `pip-audit` y `npm audit` sin vulnerabilidades, frontend compila. Flujo verificado en PostgreSQL 16 local sin errores 500.
+- **Hallazgo:** 7 ramas diarias sin fusionar desde el 02-12; el asistente de stock se implementó 4 veces y la importación de existencias, 2.
+- **Mejora:** esta rama reúne sin cambios de código `y0vvcq` (duplicados con distinto SKU), `69v5y4` (lista de reposición exportable) y `m4then` (asistente «¿qué debo reponer?»). Se recomienda fusionarla y dar por sustituidas `hlsl85`, `squkzu` y `rr4vw6`. De `1ymzk3` solo falta rescatar la importación de existencias. No se borró ninguna rama.
+- **Clientes confirmados:** ninguno. **Ingresos:** COP 0. No se contactó ni publicó nada.
+
+## 2026-12-08 — Supervisión diaria y detección de productos duplicados con distinto SKU
+
+Rama `claude/laughing-curie-y0vvcq` desde `master` (`1934206`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-08.md`](docs/bitacora/2026-12-08.md).
+
+- **Estado:** 55/55 pruebas (Python 3.11), CI equivalente 24/24, frontend compila, `pip-audit` y `npm audit` sin vulnerabilidades. Flujo completo verificado en PostgreSQL 16 local, sin errores 500. Producción (`976666c`) responde 200 en `/health` y `/health/db`. HSTS ya activo; falta CSP.
+- **Mejora:** «Revisa la calidad de mis datos» señala ahora los productos con nombre equivalente y SKU distinto (por ejemplo, `TOR-001` «caja x100» y `TOR-002` «caja 100»). Respeta el aislamiento por empresa y tarda unos 0,1 s con 5.000 productos.
+- **Clientes confirmados:** ninguno. **Ingresos:** COP 0. No se contactó ni publicó nada.
+
+## 2026-12-07 — Supervisión diaria: el asistente responde «¿qué debo reponer?»
+
+La rama `claude/laughing-curie-m4then` está pendiente de revisión. El informe completo está en [`docs/bitacora/2026-12-07.md`](docs/bitacora/2026-12-07.md).
+
+En producción, el despliegue `976666c` está `live` y `/health` y `/health/db` responden 200. Con Python 3.11 pasan las 59 pruebas. El frontend compila y `pip-audit` y `npm audit` no encuentran vulnerabilidades. Antes de este cambio, el asistente respondía a «productos con stock bajo» con la lista de productos recientes. Ahora contesta con las existencias que están en el mínimo o por debajo, con los agotados primero y filtradas por empresa. Se comprobó con PostgreSQL 16. Clientes confirmados: ninguno. Ingresos: COP 0.
+
 ## 2026-12-06 — Despliegue manual de `976666c` en producción
 
 Render publicó el commit [`976666c` de `master`](https://github.com/miguelate908/aura--intelligence/commit/976666c35edc602fd1b0f93c4189aa8484392986) mediante un despliegue manual del servicio `aura-intelligence` y lo marcó como `Live`. [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dcap1g0jo6nc73c5ulmg).
@@ -20,6 +59,41 @@ Base de trabajo `master` en `464b07f`. La portada y el [portafolio corporativo](
 En una copia aislada pasaron las 54 pruebas del backend con SQLite en memoria. La compilación del frontend completó TypeScript y Vite. Chrome local renderizó la portada con las cinco líneas, los precios y el formulario, además de las rutas de acceso y privacidad. La prueba de navegación no envió solicitudes comerciales.
 
 Pendiente de decisión del fundador sobre la publicación de la rama. La fusión, el despliegue y cualquier contacto comercial requieren aprobación específica.
+
+## 2026-12-06 — Supervisión diaria y lista de reposición en Inventario
+
+**Rama:** `claude/laughing-curie-69v5y4`, creada desde `master` (`464b07f`). Está sin fusionar y requiere tu revisión. No se envió ni se publicó nada.
+
+### Supervisión
+
+| Verificación | Resultado |
+|---|---|
+| Render, servicio `aura-intelligence` | Despliegue de `464b07f` en estado `live`, terminado el 5-12-2026 a las 20:59:52 UTC. Ese despliegue no estaba anotado en este registro. |
+| `/health` y `/health/db` (GET y HEAD) | 200; `/health/db` devuelve `{"status":"ok","database":"ok"}`, así que la conexión a PostgreSQL funciona |
+| `/auth/config` | `registration_enabled: false` |
+| Pruebas del backend (`pytest`) | 54 passed |
+| `pip check` / `pip-audit -r requirements.txt` | Sin conflictos / sin vulnerabilidades conocidas |
+| `npm ci` + `npm run build` (incluye `tsc`) | Compila sin errores |
+| `npm audit` | 0 vulnerabilidades |
+| PR abiertos | Ninguno |
+
+Observación menor: `HEAD /auth/config` responde 405. No afecta a los monitores, que usan `/health`.
+
+### Mejora: lista de reposición exportable
+
+- **Objetivo.** El encargado de compras de un distribuidor sabe qué pedir sin tener que copiar a mano la tabla de inventario.
+- **Justificación.** El panel ya marcaba el "stock bajo", pero no había forma de filtrarlo ni sacarlo del sistema. Esta lista convierte el dato en una acción de compra y sirve para mostrar valor en las demos a distribuidores, que son el cliente ideal del plan comercial. Solo cambia el frontend; no hay cambios en la base ni en la API.
+- **Cambios en `frontend/src/pages/Inventory.tsx`.**
+  - Casilla "Solo por reponer (N)", que filtra la tabla a las filas con existencias en el mínimo o por debajo, con la misma regla que el resumen del panel.
+  - Columna "Faltante" (mínimo − existencias, nunca negativa) y estado "Agotado" cuando las existencias son 0.
+  - Botón "Exportar lista de reposición", que descarga `reposicion-AAAA-MM-DD.csv` con SKU, producto, bodega, existencias, mínimo, faltante y estado. Usa el mismo formato CSV que el resto del panel (`;`, BOM para Excel y neutralización de fórmulas).
+- **Criterio de aceptación.** Con tres productos en una bodega (0/5, 3/10 y 50/10), el filtro muestra 2 filas, y el CSV contiene exactamente esas 2 filas, con faltantes 5 y 7 y estados "Agotado" y "Stock bajo". Se comprobó con `uvicorn` local (SQLite temporal) y Chromium: se cumplió y no hubo errores en la consola.
+
+### Comercial, monetización y finanzas
+
+- **Acción comercial propuesta.** Agregar la lista de reposición al guion de demostración para distribuidores: cargar productos y bodegas con los CSV de `docs/comercial/plantillas/demo/`, registrar dos existencias bajo el mínimo y exportar la lista. Así la demo termina con un resultado que el prospecto se lleva en Excel. Requiere tu aprobación antes de usarla con un prospecto.
+- **Clientes confirmados:** ninguno. **Ingresos registrados:** COP 0. No se contactó a ninguna empresa.
+- **Costos.** Sin cambios en la infraestructura declarada en `render.yaml` (web `starter` y PostgreSQL `basic-256mb`). No se hicieron compras ni suscripciones.
 
 ## 2026-12-05 — Despliegue de `f94009a` en Render
 

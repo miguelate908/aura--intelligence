@@ -3,12 +3,12 @@ import unicodedata
  
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
-from sqlalchemy import func
+from sqlalchemy import case, func
 from sqlalchemy.orm import Session
  
 from core.security import get_current_user
 from database import get_db
-from models import Company, Customer, Event, Product, User, Warehouse
+from models import Company, Customer, Event, Inventory, Product, User, Warehouse
  
 router = APIRouter(prefix="/assistant", tags=["Assistant"])
  
@@ -147,6 +147,39 @@ def _dupes(db: Session, column, cid: int, model) -> list:
     )
 
 
+_NAME_STOPWORDS = {"de", "del", "la", "el", "los", "las", "con", "por", "para", "y", "x", "en"}
+
+
+def _name_key(name: str) -> frozenset:
+    """Clave para comparar nombres de producto sin importar mayúsculas, tildes,
+    signos, orden de las palabras ni la «x» de las presentaciones (x100 = 100)."""
+    words = re.sub(r"[^a-z0-9/]+", " ", _norm(name or "")).split()
+    words = [re.sub(r"^x(?=\d)", "", w) for w in words]
+    return frozenset(w for w in words if w and w not in _NAME_STOPWORDS)
+
+
+def _similar_products(db: Session, cid: int) -> list[list[Product]]:
+    """Grupos de productos con nombre equivalente y SKU distinto (posibles duplicados)."""
+    groups: dict[frozenset, list[Product]] = {}
+    rows = (
+        db.query(Product)
+        .filter(Product.company_id == cid, func.coalesce(func.trim(Product.name), "") != "")
+        .order_by(Product.id)
+        .all()
+    )
+    for p in rows:
+        key = _name_key(p.name)
+        if key:
+            groups.setdefault(key, []).append(p)
+    out = []
+    for items in groups.values():
+        skus = {(p.sku or "").strip().lower() for p in items}
+        if len(items) > 1 and len(skus) > 1:
+            out.append(items)
+    out.sort(key=lambda g: (-len(g), g[0].id))
+    return out[:5]
+
+
 def _quality(db: Session, cid: int) -> str:
     customers = _count(db, Customer, cid)
     products = _count(db, Product, cid)
@@ -179,10 +212,54 @@ def _quality(db: Session, cid: int) -> str:
             findings.append(f"{zero} de {products} producto(s) con precio 0 o sin precio.")
         for sku, n in _dupes(db, Product.sku, cid, Product):
             findings.append(f"SKU repetido en {n} productos: {sku}")
+        for group in _similar_products(db, cid):
+            listed = " · ".join(f"{p.sku or 'sin SKU'} «{p.name.strip()}»" for p in group)
+            findings.append(f"Posible producto duplicado con distinto SKU: {listed}")
     header = f"Revisión de calidad de datos ({customers} cliente(s), {products} producto(s)):"
     if not findings:
         return header + "\nNo encontré problemas: sin duplicados, sin precios en 0 y todos los clientes tienen un dato de contacto."
     return header + "\n" + _lines(findings) + "\n\nCorrígelos en Clientes o Productos, o vuelve a importar el CSV corregido."
+
+
+STOCK_WORDS = ("stock", "existencia", "reponer", "reposicion", "agotad", "reabastec")
+
+
+def _stock(db: Session, cid: int) -> str:
+    """Existencias en o por debajo del mínimo: la misma regla que «Stock bajo» en el panel."""
+    base = (
+        db.query(Inventory, Product.name, Product.sku, Warehouse.name)
+        .join(Product, Product.id == Inventory.product_id)
+        .join(Warehouse, Warehouse.id == Inventory.warehouse_id)
+        .filter(Product.company_id == cid, Warehouse.company_id == cid)
+    )
+    tracked = base.count()
+    if tracked == 0:
+        return "Todavía no has registrado existencias. Regístralas en Inventario para saber qué reponer."
+    low_q = base.filter(Inventory.quantity <= Inventory.minimum_quantity)
+    low = low_q.count()
+    if low == 0:
+        return f"Ninguna de tus {tracked} existencia(s) registradas está en el mínimo o por debajo."
+    rows = (
+        low_q.order_by(
+            case((Inventory.quantity == 0, 0), else_=1),  # agotados primero: ya se están perdiendo ventas
+            (Inventory.minimum_quantity - Inventory.quantity).desc(),
+            Product.name,
+            Warehouse.name,
+        )
+        .limit(MAX_ITEMS)
+        .all()
+    )
+    items = []
+    for item, product, sku, warehouse in rows:
+        status = "agotado" if item.quantity == 0 else f"quedan {item.quantity}"
+        missing = item.minimum_quantity - item.quantity
+        hint = f"; faltan {missing} para el mínimo" if missing > 0 else ""
+        items.append(f"{product} (SKU {sku}) en {warehouse}: {status} (mínimo {item.minimum_quantity}{hint})")
+    extra = f"\n(Mostrando {len(rows)} de {low})" if low > len(rows) else ""
+    return (
+        f"Productos para reponer ({low} de {tracked} existencia(s) en el mínimo o por debajo):\n"
+        + _lines(items) + extra
+    )
 
 
 HELP = (
@@ -193,6 +270,7 @@ HELP = (
     "- «¿Qué bodegas tengo?»\n"
     "- «Actividad reciente»\n"
     "- «Revisa la calidad de mis datos»\n"
+    "- «¿Qué productos debo reponer?»\n"
     "- «Busca <nombre>»"
 )
  
@@ -215,6 +293,8 @@ def chat(body: ChatRequest, db: Session = Depends(get_db), current_user: User = 
         _has(t, "reciente") and not _has(t, "cliente", "producto", "bodega", "almacen")
     ):
         intent, reply = "events", _events(db, cid)
+    elif _has(t, *STOCK_WORDS) or (_has(t, "inventario") and not _has(t, "bodega", "almacen")):
+        intent, reply = "stock", _stock(db, cid)
     elif _has(t, "cliente"):
         intent, reply = "customers", _customers(db, cid, t)
     elif _has(t, "producto", "precio", "sku", "articulo"):
