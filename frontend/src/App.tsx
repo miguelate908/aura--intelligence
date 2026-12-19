@@ -33,7 +33,7 @@ function Layout() {
         <NavLink to="/app/warehouses">Bodegas</NavLink>
         <NavLink to="/app/inventory">Inventario</NavLink>
         <NavLink to="/app/graph">Grafo</NavLink>
-        <NavLink to="/app/assistant">Asistente IA</NavLink>
+        <NavLink to="/app/assistant">Consultas</NavLink>
         <NavLink to="/app/account">Cuenta</NavLink>
         {admin && <NavLink to="/app/requests">Solicitudes</NavLink>}
         <span className="sp" />

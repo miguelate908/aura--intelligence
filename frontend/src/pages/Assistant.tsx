@@ -4,7 +4,7 @@ import { api } from "../api";
 type Msg = { who: "me" | "bot"; text: string };
 
 export default function Assistant() {
-  const [log, setLog] = useState<Msg[]>([{ who: "bot", text: "Hola, soy EDITH, tu asistente inteligente. ¿Qué necesitas?" }]);
+  const [log, setLog] = useState<Msg[]>([{ who: "bot", text: "Hola. Puedo consultar clientes, productos, bodegas y actividad de tu empresa. ¿Qué necesitas?" }]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
@@ -24,11 +24,12 @@ export default function Assistant() {
   };
   return (
     <>
-      <h2>Asistente IA</h2>
+      <h2>Consultas</h2>
+      <p className="mut">Preguntas sencillas sobre los datos de tu empresa. Responde con reglas predefinidas.</p>
       <div className="card">
         <div className="log" role="log" aria-live="polite">
           {log.map((m, i) => <div key={i} className={`msg ${m.who}`}>{m.text}</div>)}
-          {busy && <div className="msg bot">Pensando…</div>}
+          {busy && <div className="msg bot">Consultando…</div>}
           <div ref={end} />
         </div>
         <form className="row" onSubmit={send}>
