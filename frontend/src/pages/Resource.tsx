@@ -16,6 +16,8 @@ function toNumber(v: string): string {
 type ImportError = { row: number; error: string };
 
 export default function Resource({ path, title, fields }: { path: string; title: string; fields: Field[] }) {
+  // FastAPI publica estas colecciones con barra final; sin ella redirige y el proxy local falla.
+  const collectionPath = `${path.replace(/\/$/, "")}/`;
   const [rows, setRows] = useState<any[]>([]);
   const [err, setErr] = useState("");
   const [ok, setOk] = useState("");
@@ -29,8 +31,8 @@ export default function Resource({ path, title, fields }: { path: string; title:
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
     setLoading(true);
-    return api<any[]>(path).then(setRows).catch((e) => setErr(e.message)).finally(() => setLoading(false));
-  }, [path]);
+    return api<any[]>(collectionPath).then(setRows).catch((e) => setErr(e.message)).finally(() => setLoading(false));
+  }, [collectionPath]);
   useEffect(() => { setRows([]); setErr(""); setOk(""); setImportErrors([]); setQ(""); setPage(0); setEditing(null); load(); }, [load]);
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -40,7 +42,7 @@ export default function Resource({ path, title, fields }: { path: string; title:
     new FormData(form).forEach((v, k) => {
       if (v !== "") body[k] = fields.find((f) => f.name === k)?.type === "number" ? Number(v) : v;
     });
-    try { await api(path, "POST", body); form.reset(); setErr(""); setOk("Registro agregado."); load(); }
+    try { await api(collectionPath, "POST", body); form.reset(); setErr(""); setOk("Registro agregado."); load(); }
     catch (x: any) { setOk(""); setErr(x.message); }
   };
 

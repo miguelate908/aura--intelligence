@@ -27,8 +27,8 @@ export default function Inventory() {
     setError("");
     try {
       const [productRows, warehouseRows, stockRows] = await Promise.all([
-        api<Product[]>("/products"),
-        api<Warehouse[]>("/warehouses"),
+        api<Product[]>("/products/"),
+        api<Warehouse[]>("/warehouses/"),
         api<Stock[]>("/inventory"),
       ]);
       setProducts(productRows);
