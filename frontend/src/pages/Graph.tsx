@@ -61,7 +61,7 @@ export default function Graph() {
   return (
     <>
       <h2>Grafo de relaciones</h2>
-      <p className="mut">Explora cómo se conectan las entidades de tu empresa. Haz clic en un nodo para centrar el grafo en él.</p>
+      <p className="mut">Explora cómo se conectan las entidades de tu empresa. Haz clic en un nodo para centrar el grafo en él. Pasa el cursor por una línea para ver la relación.</p>
       <form className="card grid" onSubmit={submit}>
         <div><label htmlFor="gt">Entidad</label><select id="gt" value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
         <div><label htmlFor="gi">ID</label><input id="gi" type="number" min={1} value={id} onChange={(e) => setId(Number(e.target.value))} required /></div>
@@ -74,8 +74,11 @@ export default function Graph() {
         <div className="card">
           <svg className="gsvg" viewBox={`${-view.S} ${-view.S} ${2 * view.S} ${2 * view.S}`} role="img" aria-label={`Grafo con ${view.nodes.length} nodos y ${view.edges.length} relaciones`}>
             {view.edges.map((r) => { const a = view.pos.get(key(r.source))!, b = view.pos.get(key(r.target))!; return (
-              <g key={r.id}><line x1={a.x} y1={a.y} x2={b.x} y2={b.y} style={{ stroke: "var(--blue)" }} strokeOpacity=".5" strokeWidth="1.5"><title>{relLabel(r.relationship)}</title></line>
-                <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} fontSize="10" style={{ fill: "var(--text-muted-app)" }} textAnchor="middle">{relLabel(r.relationship)}</text></g>); })}
+              <g key={r.id} className="e">
+                <line className="hit" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+                <line className="lnk" x1={a.x} y1={a.y} x2={b.x} y2={b.y}><title>{relLabel(r.relationship)}</title></line>
+                <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} fontSize="11" textAnchor="middle">{relLabel(r.relationship)}</text>
+              </g>); })}
             {view.nodes.map((n) => { const p = view.pos.get(key(n))!; return (
               <g key={key(n)} className="n" tabIndex={0} role="button" aria-label={`${typeLabel(n.type)} ${label(n)}`} transform={`translate(${p.x} ${p.y})`}
                 onClick={() => pick(n)} onKeyDown={(e) => e.key === "Enter" && pick(n)}>
