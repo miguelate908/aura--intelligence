@@ -1,5 +1,12 @@
 # EDITH — Registro diario
 
+## 2026-12-19 — EDITH-001-C: consolidación controlada
+
+- Rama `edith/core-consolidation` desde `26a7defaa3d4929df2037a5db604ad44bc4ac81f`, sin fusionar.
+- SKU visible en las respuestas de reposición; consultas de importación limitadas por empresa en producto y bodega; HTTP 409 y rollback ante conflictos de integridad.
+- Pruebas de regresión para SKU, aislamiento, bodegas ambiguas y rollback de existencias y eventos. CI ampliada a toda la suite backend.
+- Validación funcional pendiente de los resultados de CI del PR en borrador. No se autoriza despliegue ni modificación de bases de datos de producción.
+
 ## 2026-12-10 — Supervisión diaria: importar existencias desde CSV
 
 Rama `claude/laughing-curie-arg6e9`, creada sobre la del 09-12 (`claude/laughing-curie-uoktj0`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-10.md`](docs/bitacora/2026-12-10.md).

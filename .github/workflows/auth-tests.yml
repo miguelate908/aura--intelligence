@@ -29,8 +29,8 @@ jobs:
           python-version: "3.11"
       - name: Install test dependencies
         run: python -m pip install -r requirements-dev.txt
-      - name: Run authentication tests
-        run: python -m pytest -W error -v tests/test_jwt_tokens.py tests/test_auth_tenant_isolation.py
+      - name: Run backend regression tests
+        run: python -m pytest -W error -v tests/
       - name: Verify registration and existing accounts in production Compose
         working-directory: .
         run: |

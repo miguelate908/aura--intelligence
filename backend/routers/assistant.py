@@ -227,7 +227,7 @@ STOCK_WORDS = ("stock", "existencia", "reponer", "reposicion", "agotad", "reabas
 def _stock(db: Session, cid: int) -> str:
     """Existencias en o por debajo del mínimo: la misma regla que «Stock bajo» en el panel."""
     base = (
-        db.query(Inventory, Product.name, Warehouse.name)
+        db.query(Inventory, Product.name, Product.sku, Warehouse.name)
         .join(Product, Product.id == Inventory.product_id)
         .join(Warehouse, Warehouse.id == Inventory.warehouse_id)
         .filter(Product.company_id == cid, Warehouse.company_id == cid)
@@ -250,11 +250,11 @@ def _stock(db: Session, cid: int) -> str:
         .all()
     )
     items = []
-    for item, product, warehouse in rows:
+    for item, product, sku, warehouse in rows:
         status = "agotado" if item.quantity == 0 else f"quedan {item.quantity}"
         missing = item.minimum_quantity - item.quantity
         hint = f"; faltan {missing} para el mínimo" if missing > 0 else ""
-        items.append(f"{product} en {warehouse}: {status} (mínimo {item.minimum_quantity}{hint})")
+        items.append(f"{product} (SKU {sku}) en {warehouse}: {status} (mínimo {item.minimum_quantity}{hint})")
     extra = f"\n(Mostrando {len(rows)} de {low})" if low > len(rows) else ""
     return (
         f"Productos para reponer ({low} de {tracked} existencia(s) en el mínimo o por debajo):\n"

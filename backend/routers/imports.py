@@ -8,6 +8,7 @@ from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, ValidationError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from core.security import get_current_user
@@ -151,7 +152,16 @@ def import_inventory(
     product_ids = {p.id for p, _, _, _ in valid}
     current = {
         (item.product_id, item.warehouse_id): item
-        for item in db.query(Inventory).filter(Inventory.product_id.in_(product_ids))
+        for item in (
+            db.query(Inventory)
+            .join(Product, Product.id == Inventory.product_id)
+            .join(Warehouse, Warehouse.id == Inventory.warehouse_id)
+            .filter(
+                Inventory.product_id.in_(product_ids),
+                Product.company_id == cid,
+                Warehouse.company_id == cid,
+            )
+        )
     }
     created = updated = 0
     try:
@@ -175,6 +185,12 @@ def import_inventory(
             description=f"Importación de existencias: {created} nueva(s) y {updated} actualizada(s)",
         ))
         db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="No se pudieron guardar las existencias por un conflicto de integridad.",
+        ) from None
     except Exception:
         db.rollback()
         raise

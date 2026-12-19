@@ -86,11 +86,16 @@ def test_is_all_or_nothing_and_reports_each_bad_row():
 
 
 def test_cannot_touch_another_companys_products_or_warehouses():
-    _company("Empresa A", "ic@example.com")
+    a = _company("Empresa A", "ic@example.com")
+    assert client.post("/import/inventory", headers=a, json={"rows": [
+        {"sku": "T-1", "warehouse": "Norte", "quantity": 5},
+    ]}).status_code == 200
     b = token("Empresa B", "id@example.com")
     r = client.post("/import/inventory", headers=b, json={"rows": [{"sku": "T-1", "warehouse": "Norte", "quantity": "9"}]})
     assert r.status_code == 422
     assert {e["row"] for e in r.json()["detail"]["errors"]} == {1}
+    assert _stock(a) == {("Tornillo", "Norte"): (5, 0)}
+    assert _stock(b) == {}
 
 
 def test_blank_minimum_keeps_the_current_minimum():
@@ -106,3 +111,56 @@ def test_blank_minimum_keeps_the_current_minimum():
     assert r.status_code == 200, r.text
     assert r.json() == {"imported": 2, "created": 1, "updated": 1}
     assert _stock(a) == {("Tornillo", "Norte"): (3, 25), ("Tuerca", "Sur"): (4, 0)}
+
+
+def test_rejects_ambiguous_warehouse():
+    a = _company("Empresa A", "ambiguous@example.com")
+    assert client.post("/import/warehouses", headers=a, json={"rows": [
+        {"name": "norte"},
+    ]}).status_code == 200
+    r = client.post("/import/inventory", headers=a, json={"rows": [
+        {"sku": "T-1", "warehouse": "Norte", "quantity": 5},
+    ]})
+    assert r.status_code == 422, r.text
+    assert "varias bodegas" in r.json()["detail"]["errors"][0]["error"]
+    assert _stock(a) == {}
+
+
+def test_equal_skus_and_warehouse_names_are_isolated_by_company():
+    a = _company("Empresa A", "same-a@example.com")
+    b = _company("Empresa B", "same-b@example.com")
+    for headers, quantity in ((a, 5), (b, 10), (b, 12)):
+        r = client.post("/import/inventory", headers=headers, json={"rows": [
+            {"sku": "T-1", "warehouse": "Norte", "quantity": quantity},
+        ]})
+        assert r.status_code == 200, r.text
+    assert _stock(a) == {("Tornillo", "Norte"): (5, 0)}
+    assert _stock(b) == {("Tornillo", "Norte"): (12, 0)}
+
+
+def test_integrity_conflict_rolls_back(monkeypatch):
+    from sqlalchemy.exc import IntegrityError
+    from models import Event
+
+    a = _company("Empresa A", "conflict@example.com")
+    assert client.post("/inventory", headers=a, json={
+        "product_id": 1, "warehouse_id": 1, "quantity": 3, "minimum_quantity": 2,
+    }).status_code == 201
+
+    def fail_commit(session):
+        # Fuerza la escritura provisional de filas y evento antes del error.
+        session.flush()
+        raise IntegrityError("simulated conflict", {}, Exception("test conflict"))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(base.SessionTest.class_, "commit", fail_commit)
+        r = client.post("/import/inventory", headers=a, json={"rows": [
+            {"sku": "T-1", "warehouse": "Norte", "quantity": 99, "minimum_quantity": 8},
+            {"sku": "T-2", "warehouse": "Sur", "quantity": 7},
+        ]})
+
+    assert r.status_code == 409, r.text
+    assert r.json() == {"detail": "No se pudieron guardar las existencias por un conflicto de integridad."}
+    assert _stock(a) == {("Tornillo", "Norte"): (3, 2)}
+    with base.SessionTest() as db:
+        assert db.query(Event).filter(Event.event_type == "inventory.imported").count() == 0
