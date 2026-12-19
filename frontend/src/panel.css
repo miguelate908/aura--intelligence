@@ -75,6 +75,8 @@
 .panel .gsvg{width:100%;height:auto;max-height:70vh;background:radial-gradient(circle,rgba(139,92,246,.1),transparent 70%)}
 .panel .gsvg .n{cursor:pointer}
 .panel .gsvg .n:hover circle,.panel .gsvg .n:focus circle{stroke:var(--tx);stroke-width:2}
+.panel .gsvg .n .lbl{opacity:0;pointer-events:none}
+.panel .gsvg .n:hover .lbl,.panel .gsvg .n:focus .lbl{opacity:1}
 .panel .gsvg .e .hit{stroke:rgba(0,0,0,0);stroke-width:14;pointer-events:stroke}
 .panel .gsvg .e .lnk{stroke:var(--blue);stroke-opacity:.5;stroke-width:1.5;pointer-events:none}
 .panel .gsvg .e text{fill:var(--text);font-weight:600;opacity:0;pointer-events:none;paint-order:stroke;stroke:var(--card);stroke-width:4px}
