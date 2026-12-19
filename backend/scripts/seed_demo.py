@@ -19,6 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from database import Base, SessionLocal, engine  # noqa: E402
 from models import Company, Customer, Event, Product, Relationship, User, Warehouse  # noqa: E402
 from routers.auth import pwd_context  # noqa: E402
+from services.events import describe_record_event  # noqa: E402
 
 COMPANY = "Distribuidora Andina Demo"
 CUSTOMERS = [
@@ -101,11 +102,10 @@ def main() -> None:
         for p in products:
             rel("warehouse", rng.choice(warehouses).id, "stores", "product", p.id)
 
-        for kind, items, label in (("customer", customers, "Customer"), ("product", products, "Product"),
-                                   ("warehouse", warehouses, "Warehouse")):
+        for kind, items in (("customer", customers), ("product", products), ("warehouse", warehouses)):
             for it in items:
                 db.add(Event(company_id=cid, event_type=f"{kind}.created", entity_type=kind,
-                             entity_id=it.id, description=f"{label} '{it.name}' created"))
+                             entity_id=it.id, description=describe_record_event(kind, it.name, "created")))
         db.commit()
 
     print(f"Empresa de demostración lista: {COMPANY}")

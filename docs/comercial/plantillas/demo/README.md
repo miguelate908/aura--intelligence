@@ -11,6 +11,6 @@ Datos **ficticios** para el guion de demostración (`KIT-VENTAS.md` §3). Ningun
 
 Formato: separador `;` y BOM UTF-8, como el que exporta el panel, para que Excel en español los abra con tildes y columnas.
 
-**Uso en la demo.** Importa los tres archivos en una cuenta de prueba (nunca en la de un cliente) y muestra cómo quedan clientes, productos y bodegas en un solo lugar. Si la rama del 26-11 (`claude/laughing-curie-700g4h`, «Revisa la calidad de mis datos») ya está fusionada, escribe esa frase en el Asistente: debe señalar el cliente sin contacto, el correo repetido, el nombre repetido y los productos con precio 0 o sin precio. Sin esa rama, el asistente no hace esa revisión.
+**Uso en la demo.** Importa los tres archivos en una cuenta de prueba (nunca en la de un cliente) y muestra cómo quedan clientes, productos y bodegas en un solo lugar. En Consultas, escribe «Revisa la calidad de mis datos»: señala el cliente sin contacto, el correo repetido, el nombre repetido y los productos con precio 0 o sin precio.
 
 Al terminar, borra la cuenta o los registros de prueba.

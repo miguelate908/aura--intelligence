@@ -80,7 +80,7 @@ Prepara antes: `python scripts/seed_demo.py` e inicia sesión con la cuenta de d
 2. **(5 min) Resumen:** panel con los totales. "Así se vería [empresa] el día 30."
 3. **(8 min) Clientes, productos y bodegas:** búsqueda, paginación. Muestra la **importación desde CSV**: "Ustedes no digitan nada; nosotros cargamos sus archivos."
 4. **(7 min) Grafo:** "Aquí ven cómo se conecta todo." Es el momento visual de la demo.
-5. **(5 min) Asistente:** pregunta "resumen de mi empresa", "productos con precio mayor a 100000", "busca [nombre]". Aclara que funciona con consultas predefinidas, no con IA generativa.
+5. **(5 min) Consultas:** en el menú se llama Consultas. Pregunta "resumen de mi empresa", "productos con precio mayor a 10000" y "busca Ferretería". En la empresa de demostración el producto más caro vale 29.500, así que 100000 no devuelve nada. Aclara que funciona con consultas predefinidas, no con IA generativa.
 6. **(3 min) Cierre:** "¿Me envías un archivo de muestra de clientes o productos? Con eso te preparo la propuesta del piloto en 24 horas."
 
 Muestra la sección "Estado del producto" si preguntan por algo que no existe. Nunca digas "eso ya casi está".
