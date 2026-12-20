@@ -1,5 +1,14 @@
 # EDITH — Registro diario
 
+## 2026-12-20 — Supervisión diaria: hoja de conteo físico de inventario
+
+Rama `claude/laughing-curie-t5gslc` desde `master` (`7ef434d`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-20.md`](docs/bitacora/2026-12-20.md).
+
+- Producción sana (`/health` y `/health/db` 200). En vivo está `ae84004` (#86); #87 está fusionado, pero sin desplegar. 69/69 pruebas (Python 3.11, `-W error`); `pip-audit` y `npm audit` limpios. El flujo completo se verificó en PostgreSQL 16.
+- Riesgo: con Python 3.13 y `-W error`, una prueba falla por una conexión SQLite sin cerrar. No afecta a CI ni a producción.
+- Mejora: botón «Exportar hoja de conteo físico» en Inventario. El importador reconoce la columna «Conteo físico» y conserva los mínimos. Verificado de extremo a extremo con Playwright.
+- Clientes confirmados: ninguno. Ingresos: COP 0. No se contactó ni publicó nada.
+
 ## 2026-12-19 — EDITH-001-C: consolidación controlada
 
 - Rama `edith/core-consolidation` desde `26a7defaa3d4929df2037a5db604ad44bc4ac81f`, sin fusionar.

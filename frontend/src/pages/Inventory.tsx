@@ -10,7 +10,7 @@ type ImportError = { row: number; error: string };
 const COLUMNS: Record<string, string> = {
   sku: "sku", codigo: "sku", referencia: "sku",
   bodega: "warehouse", almacen: "warehouse", warehouse: "warehouse",
-  existencias: "quantity", cantidad: "quantity", stock: "quantity", quantity: "quantity",
+  existencias: "quantity", "conteo fisico": "quantity", cantidad: "quantity", stock: "quantity", quantity: "quantity",
   minimo: "minimum_quantity", "stock minimo": "minimum_quantity", "cantidad minima": "minimum_quantity", minimum_quantity: "minimum_quantity",
 };
 const TEMPLATE = `data:text/csv;charset=utf-8,${encodeURIComponent("\uFEFFSKU;Bodega;Existencias;Mínimo\r\n")}`;
@@ -128,6 +128,20 @@ export default function Inventory() {
     setTimeout(() => URL.revokeObjectURL(a.href), 0);
   };
 
+  // Hoja de conteo físico: una fila por existencia, ordenada por bodega y producto, con la columna
+  // «Conteo físico» vacía. Al llenarla y reimportarla, «Conteo físico» se lee como Existencias y el
+  // mínimo se conserva (no se exporta). «Producto» y «Existencias en sistema» se ignoran al importar.
+  const exportCountSheet = () => {
+    const sorted = [...rows].sort((x, y) => x.warehouse_name.localeCompare(y.warehouse_name, "es") || x.product_name.localeCompare(y.product_name, "es"));
+    const data = sorted.map((r) => [skuById.get(r.product_id) ?? "", r.product_name, r.warehouse_name, r.quantity, ""]);
+    const blob = new Blob([toCsv(["SKU", "Producto", "Bodega", "Existencias en sistema", "Conteo físico"], data)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `conteo-fisico-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 0);
+  };
+
   return (
     <>
       <h2>Inventario</h2>
@@ -168,7 +182,7 @@ export default function Inventory() {
           <input id="csv-inventory" type="file" accept=".csv,text/csv" disabled={importing}
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importCsv(f); }} />
           <span className="mut">
-            {importing ? "Importando…" : <>Columnas: SKU, Bodega, Existencias y Mínimo (opcional; si lo dejas vacío se conserva el mínimo actual). El SKU y la bodega deben existir; si la combinación ya tiene existencias, se actualizan. Si una fila tiene errores no se importa ninguna. <a href={TEMPLATE} download="plantilla-existencias.csv">Descargar plantilla</a></>}
+            {importing ? "Importando…" : <>Columnas: SKU, Bodega, Existencias (o «Conteo físico») y Mínimo (opcional; si lo dejas vacío se conserva el mínimo actual). El SKU y la bodega deben existir; si la combinación ya tiene existencias, se actualizan. Si una fila tiene errores no se importa ninguna. <a href={TEMPLATE} download="plantilla-existencias.csv">Descargar plantilla</a></>}
           </span>
         </div>
       )}
@@ -185,6 +199,8 @@ export default function Inventory() {
           </label>
           <button type="button" className="ghost" disabled={lowRows.length === 0} onClick={exportRestock}
             title="Descarga en un archivo para Excel los productos en el mínimo o por debajo, con el faltante para llegar al mínimo">Exportar lista de reposición</button>
+          <button type="button" className="ghost" onClick={exportCountSheet}
+            title="Descarga todas las existencias ordenadas por bodega con una columna «Conteo físico» vacía. Llénala y vuelve a importar el archivo: las existencias se actualizan y los mínimos se conservan.">Exportar hoja de conteo físico</button>
         </div>
       )}
       <div className="card tw">
