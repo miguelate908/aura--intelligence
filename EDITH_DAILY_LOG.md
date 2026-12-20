@@ -7,6 +7,19 @@
 - Pruebas de regresión para SKU, aislamiento, bodegas ambiguas y rollback de existencias y eventos. CI ampliada a toda la suite backend.
 - Validación funcional pendiente de los resultados de CI del PR en borrador. No se autoriza despliegue ni modificación de bases de datos de producción.
 
+## 2026-12-19 — Despliegue manual de `ae84004` en producción
+
+Render publicó el commit [`ae84004` de `master`](https://github.com/miguelate908/aura--intelligence/commit/ae8400453e4fb120a6c78f6615b6a3bc526d2012) mediante un despliegue manual del servicio `aura-intelligence`. El despliegue terminó el 19 de diciembre a las 10:26:19, hora de Bogotá (15:26:19 UTC), y quedó en estado `live`. [Ver despliegue en Render](https://dashboard.render.com/web/srv-dc0t08jl550s73bge5eg/deploys/dep-dcja3m6k1f9s73aj6vo0). Reemplaza a `976666c` (06-12) e incluye los PR #83, #85 y #86: rutas del panel con barra final, «Consultas» en lugar de «Asistente IA», nombres y relaciones del grafo en español y lista de relaciones del grafo legible en el móvil.
+
+Tras el despliegue se verificaron ambas rutas de salud en producción.
+
+| Ruta | GET | HEAD |
+|---|---|---|
+| `/health` | 200 `{"status":"ok"}` | 200 |
+| `/health/db` | 200 `{"status":"ok","database":"ok"}` | 200 |
+
+El JavaScript publicado (`/static/assets/index-DX9Lz0ew.js`) contiene los textos nuevos «Ver relaciones en lista» y «Consultando». Auto-Deploy sigue en **Off**. Después de este despliegue se fusionó en `master` el PR #87 (`7ef434d`), junto con las ramas del 07 al 10-12 que integra. Ese código **no está en producción**: requiere otro despliegue manual. El detalle de la supervisión del día está en [`docs/bitacora/2026-12-19.md`](docs/bitacora/2026-12-19.md).
+
 ## 2026-12-10 — Supervisión diaria: importar existencias desde CSV
 
 Rama `claude/laughing-curie-arg6e9`, creada sobre la del 09-12 (`claude/laughing-curie-uoktj0`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-10.md`](docs/bitacora/2026-12-10.md).
