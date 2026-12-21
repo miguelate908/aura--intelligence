@@ -26,6 +26,14 @@ type Stock = {
 };
 
 // Stock bajo = existencias en el mínimo o por debajo (misma regla que el resumen del panel).
+const download = (csv: string, name: string) => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 0);
+};
+
 const isLow = (row: Stock) => row.quantity <= row.minimum_quantity;
 const shortfall = (row: Stock) => Math.max(row.minimum_quantity - row.quantity, 0);
 const statusLabel = (row: Stock) => (row.quantity === 0 ? "Agotado" : isLow(row) ? "Stock bajo" : "Disponible");
@@ -120,12 +128,14 @@ export default function Inventory() {
   // Lista de reposición: solo lo que está en el mínimo o por debajo, con el faltante para llegar al mínimo.
   const exportRestock = () => {
     const data = lowRows.map((r) => [skuById.get(r.product_id) ?? "", r.product_name, r.warehouse_name, r.quantity, r.minimum_quantity, shortfall(r), statusLabel(r)]);
-    const blob = new Blob([toCsv(["SKU", "Producto", "Bodega", "Existencias", "Mínimo", "Faltante para el mínimo", "Estado"], data)], { type: "text/csv;charset=utf-8" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `reposicion-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 0);
+    download(toCsv(["SKU", "Producto", "Bodega", "Existencias", "Mínimo", "Faltante para el mínimo", "Estado"], data), "reposicion");
+  };
+
+  // Hoja de conteo físico: todas las existencias en el formato de importación. «En sistema» y «Producto» son de
+  // referencia (el importador las ignora); se anota lo contado en «Existencias» y se vuelve a importar el archivo.
+  const exportCount = () => {
+    const data = rows.map((r) => [skuById.get(r.product_id) ?? "", r.product_name, r.warehouse_name, r.quantity, r.quantity, r.minimum_quantity]);
+    download(toCsv(["SKU", "Producto", "Bodega", "En sistema", "Existencias", "Mínimo"], data), "conteo-inventario");
   };
 
   return (
@@ -185,6 +195,8 @@ export default function Inventory() {
           </label>
           <button type="button" className="ghost" disabled={lowRows.length === 0} onClick={exportRestock}
             title="Descarga en un archivo para Excel los productos en el mínimo o por debajo, con el faltante para llegar al mínimo">Exportar lista de reposición</button>
+          <button type="button" className="ghost" onClick={exportCount}
+            title="Descarga todas las existencias para el conteo físico. Anota lo contado en la columna Existencias y vuelve a importar el archivo aquí">Exportar hoja de conteo</button>
         </div>
       )}
       <div className="card tw">
