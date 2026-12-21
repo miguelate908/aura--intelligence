@@ -1,5 +1,9 @@
 # EDITH — Registro diario
 
+## 2026-12-21 — Supervisión diaria: hoja de conteo físico reimportable
+
+Rama `claude/laughing-curie-oq1wht`, creada desde `master` (`7ef434d`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-21.md`](docs/bitacora/2026-12-21.md). Resultado de la supervisión: 69 de 69 pruebas pasan, la compilación es correcta, las auditorías no muestran vulnerabilidades, la API responde contra PostgreSQL y producción está en `ae84004`. Mejora del día: un botón «Exportar hoja de conteo» en Inventario genera un CSV que se puede reimportar.
+
 ## 2026-12-19 — EDITH-001-C: consolidación controlada
 
 - Rama `edith/core-consolidation` desde `26a7defaa3d4929df2037a5db604ad44bc4ac81f`, sin fusionar.
