@@ -13,7 +13,8 @@ const RELS: Record<string, string> = { has_customer: "cliente", owns: "tiene", o
 const key = (r: Ref) => `${r.type}:${r.id}`;
 const typeLabel = (t: string) => TYPES.find(([v]) => v === t)?.[1] ?? t;
 const relLabel = (r: string) => RELS[r] ?? r;
-const label = (n: GNode) => { const t = n.name ?? n.sku ?? `${typeLabel(n.type)} #${n.id}`; return t.length > 18 ? t.slice(0, 17) + "…" : t; };
+const fullName = (n: GNode) => n.name ?? n.sku ?? `${typeLabel(n.type)} #${n.id}`;
+const label = (n: GNode) => { const t = fullName(n); return t.length > 18 ? t.slice(0, 17) + "…" : t; };
 
 export default function Graph() {
   const [type, setType] = useState("company");
@@ -55,13 +56,14 @@ export default function Graph() {
       const ang = (2 * Math.PI * i) / list.length - Math.PI / 2;
       pos.set(key(n), r === 0 ? { x: 0, y: 0 } : { x: Math.cos(ang) * 140 * r, y: Math.sin(ang) * 140 * r });
     }));
-    return { nodes, edges, pos, S: 140 * Math.max(...groups.keys(), 1) + 70, hidden: data.relationships.length - edges.length };
+    const byKey = new Map(nodes.map((n) => [key(n), n]));
+    return { nodes, edges, byKey, pos, S: 140 * Math.max(...groups.keys(), 1) + 70, hidden: data.relationships.length - edges.length };
   }, [data]);
 
   return (
     <>
       <h2>Grafo de relaciones</h2>
-      <p className="mut">Explora cómo se conectan las entidades de tu empresa. Haz clic en un nodo para centrar el grafo en él. Pasa el cursor por una línea para ver la relación.</p>
+      <p className="mut">Explora cómo se conectan las entidades de tu empresa. Haz clic en un nodo para centrar el grafo en él. Pasa el cursor por una línea para ver la relación. Si hay muchos nodos, pasa el cursor por uno para ver su nombre. En móvil, abre la lista de relaciones bajo el grafo.</p>
       <form className="card grid" onSubmit={submit}>
         <div><label htmlFor="gt">Entidad</label><select id="gt" value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>
         <div><label htmlFor="gi">ID</label><input id="gi" type="number" min={1} value={id} onChange={(e) => setId(Number(e.target.value))} required /></div>
@@ -75,16 +77,27 @@ export default function Graph() {
           <svg className="gsvg" viewBox={`${-view.S} ${-view.S} ${2 * view.S} ${2 * view.S}`} role="img" aria-label={`Grafo con ${view.nodes.length} nodos y ${view.edges.length} relaciones`}>
             {view.edges.map((r) => { const a = view.pos.get(key(r.source))!, b = view.pos.get(key(r.target))!; return (
               <g key={r.id} className="e">
-                <line className="hit" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
-                <line className="lnk" x1={a.x} y1={a.y} x2={b.x} y2={b.y}><title>{relLabel(r.relationship)}</title></line>
+                <line className="hit" x1={a.x} y1={a.y} x2={b.x} y2={b.y}><title>{relLabel(r.relationship)}</title></line>
+                <line className="lnk" x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
                 <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2} fontSize="11" textAnchor="middle">{relLabel(r.relationship)}</text>
               </g>); })}
-            {view.nodes.map((n) => { const p = view.pos.get(key(n))!; return (
-              <g key={key(n)} className="n" tabIndex={0} role="button" aria-label={`${typeLabel(n.type)} ${label(n)}`} transform={`translate(${p.x} ${p.y})`}
+            {view.nodes.map((n) => { const p = view.pos.get(key(n))!; const named = view.nodes.length <= 12 || key(n) === key(data!.entity); return (
+              <g key={key(n)} className="n" tabIndex={0} role="button" aria-label={`${typeLabel(n.type)} ${fullName(n)}`} transform={`translate(${p.x} ${p.y})`}
                 onClick={() => pick(n)} onKeyDown={(e) => e.key === "Enter" && pick(n)}>
-                <circle r="20" style={{ fill: COLORS[n.type] ?? "var(--text-muted-app)" }} /><text y="38" fontSize="12" style={{ fill: "var(--text)" }} textAnchor="middle">{label(n)}</text></g>); })}
+                <title>{typeLabel(n.type)}: {fullName(n)}</title>
+                <circle r="20" style={{ fill: COLORS[n.type] ?? "var(--text-muted-app)" }} /><text className={named ? undefined : "lbl"} y="38" fontSize="12" style={{ fill: "var(--text)" }} textAnchor="middle">{label(n)}</text></g>); })}
           </svg>
           <div className="legend">{TYPES.map(([v, l]) => <span key={v}><i style={{ background: COLORS[v] }} />{l}</span>)}</div>
+          {view.edges.length > 0 && (
+            <details className="rels">
+              <summary>Ver relaciones en lista ({view.edges.length})</summary>
+              <table>
+                <thead><tr><th>Origen</th><th>Relación</th><th>Destino</th></tr></thead>
+                <tbody>{view.edges.map((r) => { const s = view.byKey.get(key(r.source))!, t = view.byKey.get(key(r.target))!; return (
+                  <tr key={r.id}><td>{typeLabel(s.type)}: {fullName(s)}</td><td>{relLabel(r.relationship)}</td><td>{typeLabel(t.type)}: {fullName(t)}</td></tr>); })}</tbody>
+              </table>
+            </details>
+          )}
           {view.hidden > 0 && <p className="mut">{view.hidden} relación(es) apuntan a entidades que esta vista aún no puede mostrar.</p>}
         </div>
       )}

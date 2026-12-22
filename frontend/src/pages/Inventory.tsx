@@ -1,8 +1,20 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api } from "../api";
+import { normalize, parseCsv, toCsv } from "../csv";
 
 type Product = { id: number; sku: string; name: string };
 type Warehouse = { id: number; name: string; location: string | null };
+type ImportError = { row: number; error: string };
+
+// Encabezados aceptados (sin tildes ni mayúsculas) -> campo de la API.
+const COLUMNS: Record<string, string> = {
+  sku: "sku", codigo: "sku", referencia: "sku",
+  bodega: "warehouse", almacen: "warehouse", warehouse: "warehouse",
+  existencias: "quantity", cantidad: "quantity", stock: "quantity", quantity: "quantity",
+  minimo: "minimum_quantity", "stock minimo": "minimum_quantity", "cantidad minima": "minimum_quantity", minimum_quantity: "minimum_quantity",
+};
+const TEMPLATE = `data:text/csv;charset=utf-8,${encodeURIComponent("\uFEFFSKU;Bodega;Existencias;Mínimo\r\n")}`;
+
 type Stock = {
   id: number;
   product_id: number;
@@ -13,6 +25,19 @@ type Stock = {
   minimum_quantity: number;
 };
 
+// Stock bajo = existencias en el mínimo o por debajo (misma regla que el resumen del panel).
+const download = (csv: string, name: string) => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 0);
+};
+
+const isLow = (row: Stock) => row.quantity <= row.minimum_quantity;
+const shortfall = (row: Stock) => Math.max(row.minimum_quantity - row.quantity, 0);
+const statusLabel = (row: Stock) => (row.quantity === 0 ? "Agotado" : isLow(row) ? "Stock bajo" : "Disponible");
+
 export default function Inventory() {
   const [products, setProducts] = useState<Product[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
@@ -21,6 +46,9 @@ export default function Inventory() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [onlyLow, setOnlyLow] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importErrors, setImportErrors] = useState<ImportError[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -42,6 +70,31 @@ export default function Inventory() {
   }, []);
 
   useEffect(() => { void load(); }, [load]);
+
+  const importCsv = async (file: File) => {
+    setError(""); setNotice(""); setImportErrors([]);
+    const table = parseCsv(await file.text());
+    if (table.length < 2) { setError("El archivo no tiene filas de datos."); return; }
+    const cols = table[0].map((h) => COLUMNS[normalize(h)]);
+    const missing = [["sku", "SKU"], ["warehouse", "Bodega"], ["quantity", "Existencias"]].filter(([k]) => !cols.includes(k)).map(([, l]) => l);
+    if (missing.length) { setError(`Faltan columnas obligatorias: ${missing.join(", ")}.`); return; }
+    const payload = table.slice(1).map((cells) => {
+      const row: Record<string, string> = {};
+      cols.forEach((name, i) => { if (name) row[name] = (cells[i] ?? "").trim(); });
+      return row;
+    });
+    setImporting(true);
+    try {
+      const r = await api<{ created: number; updated: number }>("/import/inventory", "POST", { rows: payload });
+      setNotice(`Existencias importadas: ${r.created} nueva(s) y ${r.updated} actualizada(s).`);
+      await load();
+    } catch (x: any) {
+      setError(x instanceof Error ? x.message : "No se pudo importar el archivo.");
+      setImportErrors(x?.detail?.errors ?? []);
+    } finally {
+      setImporting(false);
+    }
+  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -66,6 +119,23 @@ export default function Inventory() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const skuById = new Map(products.map((p) => [p.id, p.sku]));
+  const lowRows = rows.filter(isLow);
+  const visible = onlyLow ? lowRows : rows;
+
+  // Lista de reposición: solo lo que está en el mínimo o por debajo, con el faltante para llegar al mínimo.
+  const exportRestock = () => {
+    const data = lowRows.map((r) => [skuById.get(r.product_id) ?? "", r.product_name, r.warehouse_name, r.quantity, r.minimum_quantity, shortfall(r), statusLabel(r)]);
+    download(toCsv(["SKU", "Producto", "Bodega", "Existencias", "Mínimo", "Faltante para el mínimo", "Estado"], data), "reposicion");
+  };
+
+  // Hoja de conteo físico: todas las existencias en el formato de importación. «En sistema» y «Producto» son de
+  // referencia (el importador las ignora); se anota lo contado en «Existencias» y se vuelve a importar el archivo.
+  const exportCount = () => {
+    const data = rows.map((r) => [skuById.get(r.product_id) ?? "", r.product_name, r.warehouse_name, r.quantity, r.quantity, r.minimum_quantity]);
+    download(toCsv(["SKU", "Producto", "Bodega", "En sistema", "Existencias", "Mínimo"], data), "conteo-inventario");
   };
 
   return (
@@ -102,19 +172,45 @@ export default function Inventory() {
           <button disabled={saving}>{saving ? "Guardando…" : "Guardar existencias"}</button>
         </form>
       )}
+      {products.length > 0 && warehouses.length > 0 && (
+        <div className="card import">
+          <label htmlFor="csv-inventory">Importar existencias desde CSV</label>
+          <input id="csv-inventory" type="file" accept=".csv,text/csv" disabled={importing}
+            onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importCsv(f); }} />
+          <span className="mut">
+            {importing ? "Importando…" : <>Columnas: SKU, Bodega, Existencias y Mínimo (opcional; si lo dejas vacío se conserva el mínimo actual). El SKU y la bodega deben existir; si la combinación ya tiene existencias, se actualizan. Si una fila tiene errores no se importa ninguna. <a href={TEMPLATE} download="plantilla-existencias.csv">Descargar plantilla</a></>}
+          </span>
+        </div>
+      )}
       {error && <p className="err" role="alert">{error}</p>}
+      {importErrors.length > 0 && (
+        <ul className="err">{importErrors.map((e) => <li key={e.row}>Fila {e.row + 1} del archivo: {e.error}</li>)}</ul>
+      )}
       {notice && <p className="ok" role="status">{notice}</p>}
+      {rows.length > 0 && (
+        <div className="card" style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
+          <label style={{ display: "flex", gap: "6px", alignItems: "center", margin: 0 }}>
+            <input type="checkbox" checked={onlyLow} onChange={(e) => setOnlyLow(e.target.checked)} style={{ width: "auto" }} />
+            Solo por reponer ({lowRows.length})
+          </label>
+          <button type="button" className="ghost" disabled={lowRows.length === 0} onClick={exportRestock}
+            title="Descarga en un archivo para Excel los productos en el mínimo o por debajo, con el faltante para llegar al mínimo">Exportar lista de reposición</button>
+          <button type="button" className="ghost" onClick={exportCount}
+            title="Descarga todas las existencias para el conteo físico. Anota lo contado en la columna Existencias y vuelve a importar el archivo aquí">Exportar hoja de conteo</button>
+        </div>
+      )}
       <div className="card tw">
-        {loading ? <span className="mut">Cargando inventario…</span> : rows.length === 0 ? <span className="mut">Aún no hay existencias registradas.</span> : (
+        {loading ? <span className="mut">Cargando inventario…</span> : rows.length === 0 ? <span className="mut">Aún no hay existencias registradas.</span> : visible.length === 0 ? <span className="mut">Nada por reponer: todas las existencias están por encima del mínimo.</span> : (
           <table>
-            <thead><tr><th>Producto</th><th>Bodega</th><th>Existencias</th><th>Mínimo</th><th>Estado</th></tr></thead>
-            <tbody>{rows.map((row) => (
+            <thead><tr><th>Producto</th><th>Bodega</th><th>Existencias</th><th>Mínimo</th><th>Faltante</th><th>Estado</th></tr></thead>
+            <tbody>{visible.map((row) => (
               <tr key={row.id}>
                 <td>{row.product_name}</td>
                 <td>{row.warehouse_name}</td>
                 <td>{row.quantity}</td>
                 <td>{row.minimum_quantity}</td>
-                <td className={row.quantity <= row.minimum_quantity ? "err" : "ok"}>{row.quantity <= row.minimum_quantity ? "Stock bajo" : "Disponible"}</td>
+                <td>{shortfall(row) || "–"}</td>
+                <td className={isLow(row) ? "err" : "ok"}>{statusLabel(row)}</td>
               </tr>
             ))}</tbody>
           </table>
