@@ -1,5 +1,9 @@
 # EDITH — Registro diario
 
+## 2026-12-22 — Supervisión diaria: informe de diferencias del conteo físico
+
+Rama `claude/laughing-curie-9eyk1o`, creada desde `master` (`0abc53f`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-22.md`](docs/bitacora/2026-12-22.md). Resultado de la supervisión: 70 de 70 pruebas pasan, la compilación es correcta, la API responde contra PostgreSQL y producción está al día en `0abc53f`. Se corrigió un aviso moderado en `semver` (6.3.2), que solo se usa al compilar. Mejora del día: al reimportar un conteo, Inventario muestra y descarga las diferencias, y el historial guarda el resumen.
+
 ## 2026-12-21 — Supervisión diaria: hoja de conteo físico reimportable
 
 Rama `claude/laughing-curie-oq1wht`, creada desde `master` (`7ef434d`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-21.md`](docs/bitacora/2026-12-21.md). Resultado de la supervisión: 69 de 69 pruebas pasan, la compilación es correcta, las auditorías no muestran vulnerabilidades, la API responde contra PostgreSQL y producción está en `ae84004`. Mejora del día: un botón «Exportar hoja de conteo» en Inventario genera un CSV que se puede reimportar.

@@ -48,7 +48,9 @@ def test_creates_and_updates_by_sku_and_warehouse_name():
         {"sku": "T-1", "warehouse": "Sur", "quantity": "7", "minimum_quantity": ""},  # mínimo vacío en una nueva = 0
     ]})
     assert r.status_code == 200, r.text
-    assert r.json() == {"imported": 3, "created": 2, "updated": 1}
+    assert r.json() == {"imported": 3, "created": 2, "updated": 1, "differences": [
+        {"sku": "T-1", "product_name": "Tornillo", "warehouse_name": "Norte", "previous": 1, "quantity": 1250, "difference": 1249},
+    ]}
     assert _stock(a) == {
         ("Tornillo", "Norte"): (1250, 100),
         ("Tuerca", "Sur"): (0, 5),
@@ -57,7 +59,7 @@ def test_creates_and_updates_by_sku_and_warehouse_name():
     from models import Event
     with base.SessionTest() as db:
         event = db.query(Event).filter(Event.event_type == "inventory.imported").one()
-        assert event.description == "Importación de existencias: 2 nueva(s) y 1 actualizada(s)"
+        assert event.description == "Importación de existencias: 2 nueva(s) y 1 actualizada(s). 1 con diferencia: 1249 de más y 0 de menos"
 
 
 def test_is_all_or_nothing_and_reports_each_bad_row():
@@ -109,7 +111,7 @@ def test_blank_minimum_keeps_the_current_minimum():
         {"sku": "T-2", "warehouse": "Sur", "quantity": "4"},  # sin columna Mínimo
     ]})
     assert r.status_code == 200, r.text
-    assert r.json() == {"imported": 2, "created": 1, "updated": 1}
+    assert (r.json()["imported"], r.json()["created"], r.json()["updated"]) == (2, 1, 1)
     assert _stock(a) == {("Tornillo", "Norte"): (3, 25), ("Tuerca", "Sur"): (4, 0)}
 
 
@@ -164,3 +166,31 @@ def test_integrity_conflict_rolls_back(monkeypatch):
     assert _stock(a) == {("Tornillo", "Norte"): (3, 2)}
     with base.SessionTest() as db:
         assert db.query(Event).filter(Event.event_type == "inventory.imported").count() == 0
+
+
+def test_reports_only_the_rows_whose_quantity_changed():
+    a = _company("Empresa A", "dif@example.com")
+    rows = [
+        {"sku": "T-1", "warehouse": "Norte", "quantity": "10", "minimum_quantity": "2"},
+        {"sku": "T-1", "warehouse": "Sur", "quantity": "5"},
+        {"sku": "T-2", "warehouse": "Sur", "quantity": "8"},
+    ]
+    # Carga inicial: todo es nuevo, no hay nada contra qué comparar.
+    first = client.post("/import/inventory", headers=a, json={"rows": rows})
+    assert first.status_code == 200 and first.json()["differences"] == []
+
+    rows[0]["minimum_quantity"] = "4"  # cambiar solo el mínimo no es una diferencia de conteo
+    rows[1]["quantity"], rows[2]["quantity"] = "2", "9"
+    r = client.post("/import/inventory", headers=a, json={"rows": rows})
+    assert r.status_code == 200, r.text
+    assert r.json()["updated"] == 3
+    assert [(d["sku"], d["warehouse_name"], d["previous"], d["quantity"], d["difference"]) for d in r.json()["differences"]] == [
+        ("T-1", "Sur", 5, 2, -3), ("T-2", "Sur", 8, 9, 1),
+    ]
+    from models import Event
+    with base.SessionTest() as db:
+        last = db.query(Event).filter(Event.event_type == "inventory.imported").order_by(Event.id.desc()).first()
+        assert last.description.endswith("2 con diferencia: 1 de más y 3 de menos")
+
+    # Reimportar el mismo archivo ya no produce diferencias.
+    assert client.post("/import/inventory", headers=a, json={"rows": rows}).json()["differences"] == []
