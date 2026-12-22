@@ -12,6 +12,6 @@ Datos **ficticios** para el guion de demostración (`KIT-VENTAS.md` §3). Ningun
 
 Formato: separador `;` y BOM UTF-8, como el que exporta el panel, para que Excel en español los abra con tildes y columnas.
 
-**Uso en la demo.** Importa clientes, productos y bodegas, y después las existencias, en una cuenta de prueba (nunca en la de un cliente) y muestra cómo quedan clientes, productos y bodegas en un solo lugar. Después escribe «Revisa la calidad de mis datos» en el Asistente: debe señalar el cliente sin contacto, el correo repetido, el nombre repetido, los productos con precio 0 o sin precio y el tornillo registrado con dos SKU (`TOR-001` y `TOR-002`). Luego pregunta «¿Qué productos debo reponer?»: debe listar primero la pintura agotada en Punto de venta Centro, y después el tornillo (40 de 50) y el taladro (3 de 3).
+**Uso en la demo.** Importa clientes, productos y bodegas, y después las existencias, en una cuenta de prueba (nunca en la de un cliente) y muestra cómo quedan clientes, productos y bodegas en un solo lugar. Después escribe «Revisa la calidad de mis datos» en Consultas: debe señalar el cliente sin contacto, el correo repetido, el nombre repetido, los productos con precio 0 o sin precio y el tornillo registrado con dos SKU (`TOR-001` y `TOR-002`). Luego pregunta «¿Qué productos debo reponer?»: debe listar primero la pintura agotada en Punto de venta Centro, y después el tornillo (40 de 50) y el taladro (3 de 3).
 
 Al terminar, borra la cuenta o los registros de prueba.
