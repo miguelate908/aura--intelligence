@@ -2,7 +2,7 @@
 
 ## 2026-12-22 — Supervisión diaria: informe de diferencias del conteo físico
 
-Rama `claude/laughing-curie-9eyk1o`, creada desde `master` (`0abc53f`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-22.md`](docs/bitacora/2026-12-22.md). Resultado de la supervisión: 70 de 70 pruebas pasan, la compilación es correcta, la API responde contra PostgreSQL y producción está al día en `0abc53f`. Hay un aviso moderado en `semver`, que solo se usa al compilar. Mejora del día: al reimportar un conteo, Inventario muestra y descarga las diferencias, y el historial guarda el resumen.
+Rama `claude/laughing-curie-9eyk1o`, creada desde `master` (`0abc53f`), sin fusionar. Informe completo: [`docs/bitacora/2026-12-22.md`](docs/bitacora/2026-12-22.md). Resultado de la supervisión: 70 de 70 pruebas pasan, la compilación es correcta, la API responde contra PostgreSQL y producción está al día en `0abc53f`. Se corrigió un aviso moderado en `semver` (6.3.2), que solo se usa al compilar. Mejora del día: al reimportar un conteo, Inventario muestra y descarga las diferencias, y el historial guarda el resumen.
 
 ## 2026-12-21 — Supervisión diaria: hoja de conteo físico reimportable
 
