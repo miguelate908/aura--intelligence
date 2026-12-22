@@ -5,6 +5,7 @@ import { normalize, parseCsv, toCsv } from "../csv";
 type Product = { id: number; sku: string; name: string };
 type Warehouse = { id: number; name: string; location: string | null };
 type ImportError = { row: number; error: string };
+type Difference = { sku: string; product_name: string; warehouse_name: string; previous: number; quantity: number; difference: number };
 
 // Encabezados aceptados (sin tildes ni mayúsculas) -> campo de la API.
 const COLUMNS: Record<string, string> = {
@@ -49,6 +50,7 @@ export default function Inventory() {
   const [onlyLow, setOnlyLow] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importErrors, setImportErrors] = useState<ImportError[]>([]);
+  const [differences, setDifferences] = useState<Difference[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -72,7 +74,7 @@ export default function Inventory() {
   useEffect(() => { void load(); }, [load]);
 
   const importCsv = async (file: File) => {
-    setError(""); setNotice(""); setImportErrors([]);
+    setError(""); setNotice(""); setImportErrors([]); setDifferences([]);
     const table = parseCsv(await file.text());
     if (table.length < 2) { setError("El archivo no tiene filas de datos."); return; }
     const cols = table[0].map((h) => COLUMNS[normalize(h)]);
@@ -85,8 +87,9 @@ export default function Inventory() {
     });
     setImporting(true);
     try {
-      const r = await api<{ created: number; updated: number }>("/import/inventory", "POST", { rows: payload });
-      setNotice(`Existencias importadas: ${r.created} nueva(s) y ${r.updated} actualizada(s).`);
+      const r = await api<{ created: number; updated: number; differences?: Difference[] }>("/import/inventory", "POST", { rows: payload });
+      setNotice(`Existencias importadas: ${r.created} nueva(s) y ${r.updated} actualizada(s).${r.updated > 0 && r.differences?.length === 0 ? " Ninguna cantidad cambió." : ""}`);
+      setDifferences(r.differences ?? []);
       await load();
     } catch (x: any) {
       setError(x instanceof Error ? x.message : "No se pudo importar el archivo.");
@@ -138,6 +141,13 @@ export default function Inventory() {
     download(toCsv(["SKU", "Producto", "Bodega", "En sistema", "Existencias", "Mínimo"], data), "conteo-inventario");
   };
 
+  // Diferencias de la última importación: lo que había en el sistema frente a lo contado. Solo se descargan
+  // ahora; en el historial queda el resumen (número de diferencias y unidades de más y de menos).
+  const exportDifferences = () => {
+    const data = differences.map((d) => [d.sku, d.product_name, d.warehouse_name, d.previous, d.quantity, d.difference]);
+    download(toCsv(["SKU", "Producto", "Bodega", "Antes", "Contado", "Diferencia"], data), "diferencias-inventario");
+  };
+
   return (
     <>
       <h2>Inventario</h2>
@@ -187,6 +197,28 @@ export default function Inventory() {
         <ul className="err">{importErrors.map((e) => <li key={e.row}>Fila {e.row + 1} del archivo: {e.error}</li>)}</ul>
       )}
       {notice && <p className="ok" role="status">{notice}</p>}
+      {differences.length > 0 && (
+        <div className="card">
+          <b>Diferencias de esta importación ({differences.length})</b>
+          <p className="mut">Existencias que ya estaban registradas y cambiaron de cantidad. Descarga el detalle antes de salir de esta página: el historial solo guarda el resumen.</p>
+          <div className="tw">
+            <table>
+              <thead><tr><th>Producto</th><th>Diferencia</th><th>Antes</th><th>Contado</th><th>Bodega</th></tr></thead>
+              <tbody>{differences.slice(0, 20).map((d) => (
+                <tr key={`${d.sku}|${d.warehouse_name}`}>
+                  <td>{d.product_name}</td>
+                  <td className={d.difference < 0 ? "err" : "ok"}>{d.difference > 0 ? `+${d.difference}` : d.difference}</td>
+                  <td>{d.previous}</td>
+                  <td>{d.quantity}</td>
+                  <td>{d.warehouse_name}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
+          {differences.length > 20 && <p className="mut">Se muestran 20 de {differences.length}. El archivo las incluye todas.</p>}
+          <button type="button" className="ghost" style={{ marginTop: "12px" }} onClick={exportDifferences}>Descargar diferencias</button>
+        </div>
+      )}
       {rows.length > 0 && (
         <div className="card" style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "center" }}>
           <label style={{ display: "flex", gap: "6px", alignItems: "center", margin: 0 }}>

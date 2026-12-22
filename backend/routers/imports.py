@@ -164,6 +164,8 @@ def import_inventory(
         )
     }
     created = updated = 0
+    # Existencias que ya estaban registradas y cambian de cantidad: el resultado de un conteo físico.
+    differences: list[dict[str, Any]] = []
     try:
         for product, warehouse, quantity, minimum in valid:
             item = current.get((product.id, warehouse.id))
@@ -173,16 +175,30 @@ def import_inventory(
                 created += 1
             else:
                 updated += 1
+                if item.quantity != quantity:
+                    differences.append({
+                        "sku": product.sku,
+                        "product_name": product.name,
+                        "warehouse_name": warehouse.name,
+                        "previous": item.quantity,
+                        "quantity": quantity,
+                        "difference": quantity - item.quantity,
+                    })
             item.quantity = quantity
             if minimum is not None:
                 item.minimum_quantity = minimum
             elif item.minimum_quantity is None:
                 item.minimum_quantity = 0
+        description = f"Importación de existencias: {created} nueva(s) y {updated} actualizada(s)"
+        if differences:
+            over = sum(d["difference"] for d in differences if d["difference"] > 0)
+            short = -sum(d["difference"] for d in differences if d["difference"] < 0)
+            description += f". {len(differences)} con diferencia: {over} de más y {short} de menos"
         db.add(Event(
             company_id=cid,
             event_type="inventory.imported",
             entity_type="inventory",
-            description=f"Importación de existencias: {created} nueva(s) y {updated} actualizada(s)",
+            description=description,
         ))
         db.commit()
     except IntegrityError:
@@ -195,7 +211,7 @@ def import_inventory(
         db.rollback()
         raise
 
-    return {"imported": created + updated, "created": created, "updated": updated}
+    return {"imported": created + updated, "created": created, "updated": updated, "differences": differences}
 
 
 @router.post("/{entity}")
