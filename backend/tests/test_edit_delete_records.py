@@ -91,3 +91,31 @@ def test_event_failure_rolls_back_record_and_relationships(operation):
     assert client.get(url, headers=headers).json()["name"] == "Original"
     assert client.get(graph_url, headers=headers).json() == relationships
     assert client.get("/events/", headers=headers).json() == events
+
+
+def test_deleting_product_or_warehouse_records_the_stock_it_removes():
+    a = {"Authorization": f"Bearer {register('Empresa A', 'stock-del@example.com')}"}
+
+    def create(path, **data):
+        response = client.post(path, headers=a, json={"company_id": 1, **data})
+        assert response.status_code == 200, response.text
+        return response.json()["id"]
+
+    tornillo, tuerca, vacio = (create("/products/", sku=n, name=n, price=1) for n in ("Tornillo", "Tuerca", "Vacio"))
+    norte, sur = (create("/warehouses/", name=n) for n in ("Norte", "Sur"))
+    for product, warehouse, quantity in [(tornillo, norte, 10), (tornillo, sur, 5), (tuerca, norte, 7), (vacio, sur, 0)]:
+        response = client.post("/inventory", headers=a, json={
+            "product_id": product, "warehouse_id": warehouse, "quantity": quantity, "minimum_quantity": 0,
+        })
+        assert response.status_code == 201, response.text
+
+    for url in (f"/products/{tornillo}", f"/warehouses/{norte}", f"/products/{vacio}"):
+        assert client.delete(url, headers=a).status_code == 204
+
+    deleted = [e["description"] for e in client.get("/events/", headers=a).json() if e["event_type"].endswith(".deleted")]
+    assert sorted(deleted) == [
+        "Bodega «Norte» eliminada con sus existencias: 7 unidad(es) en 1 producto(s)",
+        "Producto «Tornillo» eliminado con sus existencias: 15 unidad(es) en 2 bodega(s)",
+        "Producto «Vacio» eliminado",
+    ]
+    assert client.get("/inventory", headers=a).json() == []
