@@ -13,6 +13,16 @@ function toNumber(v: string): string {
   return t.replace(",", ".");
 }
 
+// Al eliminar un producto o una bodega se borran también sus existencias: se avisa antes de confirmar.
+async function stockWarning(path: string, id: number): Promise<string> {
+  const key = path.startsWith("/products") ? "product_id" : path.startsWith("/warehouses") ? "warehouse_id" : null;
+  if (!key) return "";
+  const stocked = (await api<any[]>("/inventory")).filter((i) => i[key] === id && i.quantity > 0);
+  if (!stocked.length) return "";
+  const units = stocked.reduce((sum, i) => sum + i.quantity, 0);
+  return ` También se borrarán sus existencias: ${units} unidad(es) en ${stocked.length} ${key === "product_id" ? "bodega(s)" : "producto(s)"}.`;
+}
+
 type ImportError = { row: number; error: string };
 
 export default function Resource({ path, title, fields }: { path: string; title: string; fields: Field[] }) {
@@ -93,9 +103,12 @@ export default function Resource({ path, title, fields }: { path: string; title:
     finally { setBusy(false); }
   };
   const remove = async (r: any) => {
-    if (!window.confirm(`¿Eliminar “${r.name ?? r.id}”? Esta acción no se puede deshacer.`)) return;
     setBusy(true);
-    try { await api(`${path}/${r.id}`, "DELETE"); setErr(""); setOk("Registro eliminado."); await load(); }
+    try {
+      const stock = await stockWarning(path, r.id);
+      if (!window.confirm(`¿Eliminar “${r.name ?? r.id}”?${stock} Esta acción no se puede deshacer.`)) return;
+      await api(`${path}/${r.id}`, "DELETE"); setErr(""); setOk("Registro eliminado."); await load();
+    }
     catch (x: any) { setOk(""); setErr(x.message); }
     finally { setBusy(false); }
   };
