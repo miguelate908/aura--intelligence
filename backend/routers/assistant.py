@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from core.security import get_current_user
 from database import get_db
 from models import Company, Customer, Event, Inventory, Product, User, Warehouse
+from routers.imports import normalize_price
  
 router = APIRouter(prefix="/assistant", tags=["Assistant"])
  
@@ -34,7 +35,27 @@ def _has(text: str, *words: str) -> bool:
  
  
 def _money(value) -> str:
-    return f"{(value or 0):,.2f}"
+    """Formato de Colombia: 18.500 · 18.500,50 (sin decimales cuando son cero)."""
+    text = f"{(value or 0):,.2f}".removesuffix(".00")
+    return text.translate(str.maketrans(",.", ".,"))
+
+
+_AMOUNT = re.compile(r"(\d+(?:[.,]\d+)*)(?:\s*(mil millones|millon(?:es)?|mil)\b)?")
+_MULTIPLIER = {"mil": 1_000, "millon": 1_000_000, "millones": 1_000_000, "mil millones": 1_000_000_000}
+
+
+def _amount(t: str) -> tuple[float | None, str]:
+    """Primer importe del texto normalizado, con las reglas de la importación: «100.000» es cien mil.
+
+    Devuelve (valor, texto encontrado). El valor es None si no hay número o si es ambiguo («1.2.3»).
+    """
+    found = _AMOUNT.search(t)
+    if not found:
+        return None, ""
+    try:
+        return float(normalize_price(found.group(1))) * _MULTIPLIER.get(found.group(2), 1), found.group()
+    except ValueError:
+        return None, found.group()
  
  
 def _lines(items) -> str:
@@ -77,9 +98,10 @@ def _products(db: Session, cid: int, t: str) -> str:
         return "Todavía no tienes productos registrados."
     if _has(t, "cuantos", "cuantas", "total", "numero"):
         return f"Tienes {total} producto(s) registrado(s)."
-    num = re.search(r"\d+(?:[.,]\d+)?", t)
-    if num:
-        limit = float(num.group().replace(",", "."))
+    limit, written = _amount(t)
+    if written:
+        if limit is None:
+            return f"No entendí el valor «{written}». Escríbelo, por ejemplo, así: 100.000 o 100 mil."
         if _has(t, "mayor", "mas de", "superior", "arriba"):
             q = q.filter(Product.price > limit)
             title = f"Productos con precio mayor a {_money(limit)}:"
@@ -266,7 +288,7 @@ HELP = (
     "Puedo ayudarte con información de tu empresa. Prueba con:\n"
     "- «Resumen de mi empresa»\n"
     "- «¿Cuántos clientes tengo?»\n"
-    "- «Productos con precio mayor a 100»\n"
+    "- «Productos con precio mayor a 10.000»\n"
     "- «¿Qué bodegas tengo?»\n"
     "- «Actividad reciente»\n"
     "- «Revisa la calidad de mis datos»\n"
