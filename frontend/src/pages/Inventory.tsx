@@ -13,6 +13,7 @@ const COLUMNS: Record<string, string> = {
   bodega: "warehouse", almacen: "warehouse", warehouse: "warehouse",
   existencias: "quantity", cantidad: "quantity", stock: "quantity", quantity: "quantity",
   minimo: "minimum_quantity", "stock minimo": "minimum_quantity", "cantidad minima": "minimum_quantity", minimum_quantity: "minimum_quantity",
+  "en sistema": "system_quantity",
 };
 const TEMPLATE = `data:text/csv;charset=utf-8,${encodeURIComponent("\uFEFFSKU;Bodega;Existencias;Mínimo\r\n")}`;
 
@@ -50,6 +51,8 @@ export default function Inventory() {
   const [onlyLow, setOnlyLow] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importErrors, setImportErrors] = useState<ImportError[]>([]);
+  // Filas de una hoja de conteo desactualizada, a la espera de que el usuario decida si las importa igual.
+  const [staleRows, setStaleRows] = useState<Record<string, string>[]>([]);
   const [differences, setDifferences] = useState<Difference[]>([]);
 
   const load = useCallback(async () => {
@@ -74,7 +77,7 @@ export default function Inventory() {
   useEffect(() => { void load(); }, [load]);
 
   const importCsv = async (file: File) => {
-    setError(""); setNotice(""); setImportErrors([]); setDifferences([]);
+    setError(""); setNotice(""); setImportErrors([]); setDifferences([]); setStaleRows([]);
     const table = parseCsv(await file.text());
     if (table.length < 2) { setError("El archivo no tiene filas de datos."); return; }
     const cols = table[0].map((h) => COLUMNS[normalize(h)]);
@@ -85,6 +88,11 @@ export default function Inventory() {
       cols.forEach((name, i) => { if (name) row[name] = (cells[i] ?? "").trim(); });
       return row;
     });
+    await sendImport(payload);
+  };
+
+  const sendImport = async (payload: Record<string, string>[]) => {
+    setError(""); setNotice(""); setImportErrors([]); setDifferences([]); setStaleRows([]);
     setImporting(true);
     try {
       const r = await api<{ created: number; updated: number; differences?: Difference[] }>("/import/inventory", "POST", { rows: payload });
@@ -94,6 +102,7 @@ export default function Inventory() {
     } catch (x: any) {
       setError(x instanceof Error ? x.message : "No se pudo importar el archivo.");
       setImportErrors(x?.detail?.errors ?? []);
+      if (x?.detail?.stale) setStaleRows(payload);
     } finally {
       setImporting(false);
     }
@@ -134,8 +143,8 @@ export default function Inventory() {
     download(toCsv(["SKU", "Producto", "Bodega", "Existencias", "Mínimo", "Faltante para el mínimo", "Estado"], data), "reposicion");
   };
 
-  // Hoja de conteo físico: todas las existencias en el formato de importación. «En sistema» y «Producto» son de
-  // referencia (el importador las ignora); se anota lo contado en «Existencias» y se vuelve a importar el archivo.
+  // Hoja de conteo físico: todas las existencias en el formato de importación. «Producto» es de referencia y
+  // «En sistema» permite avisar si las existencias cambiaron después de exportar; se anota lo contado en «Existencias» y se vuelve a importar el archivo.
   const exportCount = () => {
     const data = rows.map((r) => [skuById.get(r.product_id) ?? "", r.product_name, r.warehouse_name, r.quantity, r.quantity, r.minimum_quantity]);
     download(toCsv(["SKU", "Producto", "Bodega", "En sistema", "Existencias", "Mínimo"], data), "conteo-inventario");
@@ -195,6 +204,14 @@ export default function Inventory() {
       {error && <p className="err" role="alert">{error}</p>}
       {importErrors.length > 0 && (
         <ul className="err">{importErrors.map((e) => <li key={e.row}>Fila {e.row + 1} del archivo: {e.error}</li>)}</ul>
+      )}
+      {staleRows.length > 0 && (
+        <div className="card">
+          <b>La hoja de conteo está desactualizada</b>
+          <p className="mut">Alguien cambió esas existencias después de exportarla. Exporta una hoja nueva y revisa esos productos, o importa lo contado de todas formas: reemplazará las cantidades actuales.</p>
+          <button type="button" className="ghost" disabled={importing}
+            onClick={() => void sendImport(staleRows.map(({ system_quantity: _, ...row }) => row))}>Importar de todas formas</button>
+        </div>
       )}
       {notice && <p className="ok" role="status">{notice}</p>}
       {differences.length > 0 && (

@@ -194,3 +194,32 @@ def test_reports_only_the_rows_whose_quantity_changed():
 
     # Reimportar el mismo archivo ya no produce diferencias.
     assert client.post("/import/inventory", headers=a, json={"rows": rows}).json()["differences"] == []
+
+
+def test_stale_count_sheet_does_not_overwrite_later_changes():
+    a = _company("Empresa A", "stale@example.com")
+
+    def send(*rows):
+        return client.post("/import/inventory", headers=a, json={"rows": [
+            {"sku": sku, "warehouse": "Norte", "system_quantity": system, "quantity": quantity} for sku, system, quantity in rows
+        ]})
+
+    assert send(("T-1", "", "10"), ("T-2", "0", "5")).status_code == 200  # nuevas: vacío o 0 no es conflicto
+    # Hoja exportada con 10 y 5; después alguien deja T-1 en 8.
+    assert client.post("/inventory", headers=a, json={
+        "product_id": 1, "warehouse_id": 1, "quantity": 8, "minimum_quantity": 0,
+    }).status_code == 201
+    r = send(("T-1", "10", "10"), ("T-2", "5", "4"))
+    assert r.status_code == 409, r.text
+    detail = r.json()["detail"]
+    assert detail["stale"] is True
+    assert detail["errors"] == [{"row": 1, "error": "T-1 en «Norte»: la hoja partía de 10, ahora hay 8 y contaste 10"}]
+    assert _stock(a) == {("Tornillo", "Norte"): (8, 0), ("Tuerca", "Norte"): (5, 0)}  # todo o nada
+
+    # Hoja al día: se importa. Repetir el mismo archivo tampoco es un conflicto.
+    for _ in range(2):
+        assert send(("T-1", "8", "7"), ("T-2", "5", "4")).status_code == 200
+    assert _stock(a) == {("Tornillo", "Norte"): (7, 0), ("Tuerca", "Norte"): (4, 0)}
+    # Sin «En sistema» se conserva el comportamiento anterior.
+    assert send(("T-1", None, "20")).status_code == 200
+    assert send(("T-1", "x", "20")).status_code == 422

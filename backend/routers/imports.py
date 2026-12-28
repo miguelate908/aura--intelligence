@@ -95,7 +95,11 @@ def import_inventory(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Existencias por SKU y nombre de bodega. Crea o actualiza; todo o nada."""
+    """Existencias por SKU y nombre de bodega. Crea o actualiza; todo o nada.
+
+    `system_quantity` (opcional, columna «En sistema» de la hoja de conteo) es la cantidad que había
+    al exportar. Si ya no coincide con la actual, se responde 409 en vez de pisar el cambio posterior.
+    """
     cid = current_user.company_id  # siempre la empresa del token
 
     products: dict[str, list[Product]] = {}
@@ -108,6 +112,7 @@ def import_inventory(
     errors: list[dict[str, Any]] = []
     # minimum None = celda vacía: se conserva el mínimo actual (0 si la existencia es nueva).
     valid: list[tuple[Product, Warehouse, int, int | None]] = []
+    exported: dict[tuple[int, int], tuple[int, int]] = {}  # (producto, bodega) -> (fila, «En sistema»)
     seen: set[tuple[int, int]] = set()
     for index, raw in enumerate(body.rows, start=1):
         sku, name = _key(raw.get("sku")), _key(raw.get("warehouse"))
@@ -134,6 +139,10 @@ def import_inventory(
             minimum = _whole_number(raw.get("minimum_quantity"), "Mínimo")
         except ValueError as exc:
             problems.append(str(exc))
+        try:
+            system = _whole_number(raw.get("system_quantity"), "En sistema")
+        except ValueError as exc:
+            problems.append(str(exc))
         if not problems:
             product, warehouse = products[sku][0], warehouses[name][0]
             if (product.id, warehouse.id) in seen:
@@ -141,6 +150,8 @@ def import_inventory(
             else:
                 seen.add((product.id, warehouse.id))
                 valid.append((product, warehouse, quantity, minimum))
+                if system is not None:
+                    exported[(product.id, warehouse.id)] = (index, system)
         if problems:
             errors.append({"row": index, "error": "; ".join(problems)})
         if len(errors) >= MAX_ERRORS:
@@ -161,8 +172,34 @@ def import_inventory(
                 Product.company_id == cid,
                 Warehouse.company_id == cid,
             )
+            # Bloquea las filas hasta confirmar: nadie las cambia entre la comparación y el guardado.
+            .order_by(Inventory.id)
+            .with_for_update(of=Inventory)
         )
     }
+
+    stale: list[dict[str, Any]] = []
+    for product, warehouse, quantity, _ in valid:
+        row = exported.get((product.id, warehouse.id))
+        if row is None:
+            continue
+        index, system = row
+        item = current.get((product.id, warehouse.id))
+        now = item.quantity if item is not None else 0
+        # Si la cantidad actual ya es la contada (p. ej. al reimportar el mismo archivo) no se pisa nada.
+        if now != system and now != quantity:
+            stale.append({
+                "row": index,
+                "error": f"{product.sku} en «{warehouse.name}»: la hoja partía de {system}, ahora hay {now} y contaste {quantity}",
+            })
+    if stale:
+        db.rollback()
+        raise HTTPException(status_code=409, detail={
+            "message": f"No se importó ninguna fila: {len(stale)} existencia(s) cambiaron después de exportar la hoja",
+            "stale": True,
+            "errors": stale[:MAX_ERRORS],
+        })
+
     created = updated = 0
     # Existencias que ya estaban registradas y cambian de cantidad: el resultado de un conteo físico.
     differences: list[dict[str, Any]] = []
