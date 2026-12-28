@@ -97,7 +97,7 @@ def test_saving_inventory_records_an_event_for_the_company():
     events = {e["event_type"]: e for e in _inventory_events(a)}
     assert set(events) == {"inventory.created", "inventory.updated"}
     assert events["inventory.created"]["description"] == "Existencias de «Producto A1» en «Bodega Empresa A» registradas: 10 (mínimo 3)"
-    assert events["inventory.updated"]["description"] == "Existencias de «Producto A1» en «Bodega Empresa A» actualizadas: 2 (mínimo 3)"
+    assert events["inventory.updated"]["description"] == "Existencias de «Producto A1» en «Bodega Empresa A» actualizadas: de 10 a 2 (mínimo 3)"
     assert all(e["entity_id"] == first["id"] for e in events.values())
 
     assert _inventory_events(b) == []
@@ -112,3 +112,12 @@ def test_rejected_saves_record_no_event():
 
     assert _inventory_events(a) == []
     assert _inventory_events(b) == []
+
+
+def test_updating_only_the_minimum_says_the_quantity_did_not_change():
+    a, product, warehouse = _company("Empresa A", "inv-a6@example.com", "A1")
+    for minimum in (3, 5):
+        client.post("/inventory", headers=a, json={"product_id": product, "warehouse_id": warehouse, "quantity": 0, "minimum_quantity": minimum})
+
+    updated = next(e for e in _inventory_events(a) if e["event_type"] == "inventory.updated")
+    assert updated["description"] == "Existencias de «Producto A1» en «Bodega Empresa A» actualizadas: siguen en 0 (mínimo 5)"
