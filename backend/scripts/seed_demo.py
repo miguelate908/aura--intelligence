@@ -16,8 +16,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from sqlalchemy import select  # noqa: E402
+
 from database import Base, SessionLocal, engine  # noqa: E402
-from models import Company, Customer, Event, Product, Relationship, User, Warehouse  # noqa: E402
+from models import Company, Customer, Event, Inventory, Product, Relationship, User, Warehouse  # noqa: E402
 from routers.auth import pwd_context  # noqa: E402
 from services.events import describe_record_event  # noqa: E402
 
@@ -46,9 +48,13 @@ WAREHOUSES = [
     ("Centro de distribución Norte", "Bello, Antioquia"),
     ("Bodega Sur", "Itagüí, Antioquia"),
 ]
+# SKU -> (existencias, mínimo) que quedan en el mínimo o por debajo, para «¿Qué productos debo reponer?».
+LOW_STOCK = {"CAF-500": (0, 24), "ACE-1L": (15, 60), "PAP-12": (22, 40), "LEN-500": (50, 50)}
 
 
 def wipe_company(db, company_id: int) -> None:
+    product_ids = select(Product.id).where(Product.company_id == company_id)
+    db.query(Inventory).filter(Inventory.product_id.in_(product_ids)).delete(synchronize_session=False)
     for model in (Relationship, Event, Customer, Product, Warehouse, User):
         db.query(model).filter(model.company_id == company_id).delete(synchronize_session=False)
     db.query(Company).filter(Company.id == company_id).delete(synchronize_session=False)
@@ -100,7 +106,10 @@ def main() -> None:
             for p in rng.sample(products, 3):
                 rel("customer", c.id, "buys", "product", p.id)
         for p in products:
-            rel("warehouse", rng.choice(warehouses).id, "stores", "product", p.id)
+            warehouse = rng.choice(warehouses)
+            rel("warehouse", warehouse.id, "stores", "product", p.id)
+            quantity, minimum = LOW_STOCK.get(p.sku) or (rng.randrange(80, 400, 10), 50)
+            db.add(Inventory(product_id=p.id, warehouse_id=warehouse.id, quantity=quantity, minimum_quantity=minimum))
 
         for kind, items in (("customer", customers), ("product", products), ("warehouse", warehouses)):
             for it in items:
@@ -111,7 +120,7 @@ def main() -> None:
     print(f"Empresa de demostración lista: {COMPANY}")
     print(f"  Correo:     {email}")
     print(f"  Contraseña: {password}")
-    print(f"  {len(CUSTOMERS)} clientes, {len(PRODUCTS)} productos, {len(WAREHOUSES)} bodegas")
+    print(f"  {len(CUSTOMERS)} clientes, {len(PRODUCTS)} productos, {len(WAREHOUSES)} bodegas, {len(PRODUCTS)} existencias ({len(LOW_STOCK)} por reponer)")
 
 
 if __name__ == "__main__":

@@ -60,7 +60,7 @@ En Clientes, Productos y Bodegas, **Exportar CSV** descarga todos los registros 
 python scripts/seed_demo.py
 ```
 
-Crea "Distribuidora Andina Demo" con 20 clientes, 20 productos, 3 bodegas y sus relaciones, e imprime el correo y una contraseña aleatoria. Volver a ejecutarlo borra y recrea solo esa empresa. Úsalo en una base de demostración, no en la de clientes.
+Crea "Distribuidora Andina Demo" con 20 clientes, 20 productos, 3 bodegas, existencias (cuatro por reponer, una de ellas agotada) y sus relaciones, e imprime el correo y una contraseña aleatoria. Volver a ejecutarlo borra y recrea solo esa empresa. Úsalo en una base de demostración, no en la de clientes.
 
 ## Plan comercial
 

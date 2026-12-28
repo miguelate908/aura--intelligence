@@ -10,6 +10,10 @@ from sqlalchemy.exc import IntegrityError
 import test_auth_tenant_isolation as base
 from test_auth_tenant_isolation import client, register
 from models import Event
+from routers import inventory
+
+if not any(getattr(r, "path", "").startswith("/inventory") for r in base.app.routes):
+    base.app.include_router(inventory.router)
 
 CASES = [
     ("/customers/", {"name": "Cliente A"}, {"name": "Cliente A editado", "email": "a@ejemplo.test", "phone": "300"}, "customer"),
