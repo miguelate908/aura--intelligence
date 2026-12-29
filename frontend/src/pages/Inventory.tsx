@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api } from "../api";
-import { normalize, parseCsv, toCsv } from "../csv";
+import { normalize, readCsv, toCsv } from "../csv";
 
 type Product = { id: number; sku: string; name: string };
 type Warehouse = { id: number; name: string; location: string | null };
@@ -78,7 +78,7 @@ export default function Inventory() {
 
   const importCsv = async (file: File) => {
     setError(""); setNotice(""); setImportErrors([]); setDifferences([]); setStaleRows([]);
-    const table = parseCsv(await file.text());
+    const table = await readCsv(file);
     if (table.length < 2) { setError("El archivo no tiene filas de datos."); return; }
     const cols = table[0].map((h) => COLUMNS[normalize(h)]);
     const missing = [["sku", "SKU"], ["warehouse", "Bodega"], ["quantity", "Existencias"]].filter(([k]) => !cols.includes(k)).map(([, l]) => l);

@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, companyId } from "../api";
-import { normalize, parseCsv, toCsv } from "../csv";
+import { normalize, readCsv, toCsv } from "../csv";
 
 type Field = { name: string; label: string; type: string; required: boolean };
 const PAGE = 10;
@@ -58,7 +58,7 @@ export default function Resource({ path, title, fields }: { path: string; title:
 
   const importCsv = async (file: File) => {
     setErr(""); setOk(""); setImportErrors([]);
-    const table = parseCsv(await file.text());
+    const table = await readCsv(file);
     if (table.length < 2) { setErr("El archivo no tiene filas de datos."); return; }
     const byHeader: Record<string, string> = {};
     fields.forEach((f) => { byHeader[normalize(f.name)] = f.name; byHeader[normalize(f.label)] = f.name; });
@@ -112,7 +112,7 @@ export default function Resource({ path, title, fields }: { path: string; title:
     catch (x: any) { setOk(""); setErr(x.message); }
     finally { setBusy(false); }
   };
-  const template = `data:text/csv;charset=utf-8,${encodeURIComponent(fields.map((f) => f.label).join(";") + "\r\n")}`;
+  const template = `data:text/csv;charset=utf-8,${encodeURIComponent("\uFEFF" + fields.map((f) => f.label).join(";") + "\r\n")}`;
 
   const labels: Record<string, string> = { ...Object.fromEntries(fields.map((f) => [f.name, f.label])), created_at: "Creado" };
   // Columnas en el mismo orden del formulario y de la plantilla; los identificadores internos no se muestran.
