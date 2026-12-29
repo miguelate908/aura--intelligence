@@ -1,6 +1,6 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import { api, companyId } from "../api";
-import { normalize, parseCsv, toCsv } from "../csv";
+import { normalize, readCsv, toCsv } from "../csv";
 
 type Field = { name: string; label: string; type: string; required: boolean };
 const PAGE = 10;
@@ -11,6 +11,16 @@ function toNumber(v: string): string {
   if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) return t.replace(/\./g, "").replace(",", ".");
   if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) return t.replace(/,/g, "");
   return t.replace(",", ".");
+}
+
+// Al eliminar un producto o una bodega se borran también sus existencias: se avisa antes de confirmar.
+async function stockWarning(path: string, id: number): Promise<string> {
+  const key = path.startsWith("/products") ? "product_id" : path.startsWith("/warehouses") ? "warehouse_id" : null;
+  if (!key) return "";
+  const stocked = (await api<any[]>("/inventory")).filter((i) => i[key] === id && i.quantity > 0);
+  if (!stocked.length) return "";
+  const units = stocked.reduce((sum, i) => sum + i.quantity, 0);
+  return ` También se borrarán sus existencias: ${units} unidad(es) en ${stocked.length} ${key === "product_id" ? "bodega(s)" : "producto(s)"}.`;
 }
 
 type ImportError = { row: number; error: string };
@@ -48,7 +58,7 @@ export default function Resource({ path, title, fields }: { path: string; title:
 
   const importCsv = async (file: File) => {
     setErr(""); setOk(""); setImportErrors([]);
-    const table = parseCsv(await file.text());
+    const table = await readCsv(file);
     if (table.length < 2) { setErr("El archivo no tiene filas de datos."); return; }
     const byHeader: Record<string, string> = {};
     fields.forEach((f) => { byHeader[normalize(f.name)] = f.name; byHeader[normalize(f.label)] = f.name; });
@@ -93,13 +103,16 @@ export default function Resource({ path, title, fields }: { path: string; title:
     finally { setBusy(false); }
   };
   const remove = async (r: any) => {
-    if (!window.confirm(`¿Eliminar “${r.name ?? r.id}”? Esta acción no se puede deshacer.`)) return;
     setBusy(true);
-    try { await api(`${path}/${r.id}`, "DELETE"); setErr(""); setOk("Registro eliminado."); await load(); }
+    try {
+      const stock = await stockWarning(path, r.id);
+      if (!window.confirm(`¿Eliminar “${r.name ?? r.id}”?${stock} Esta acción no se puede deshacer.`)) return;
+      await api(`${path}/${r.id}`, "DELETE"); setErr(""); setOk("Registro eliminado."); await load();
+    }
     catch (x: any) { setOk(""); setErr(x.message); }
     finally { setBusy(false); }
   };
-  const template = `data:text/csv;charset=utf-8,${encodeURIComponent(fields.map((f) => f.label).join(";") + "\r\n")}`;
+  const template = `data:text/csv;charset=utf-8,${encodeURIComponent("\uFEFF" + fields.map((f) => f.label).join(";") + "\r\n")}`;
 
   const labels: Record<string, string> = { ...Object.fromEntries(fields.map((f) => [f.name, f.label])), created_at: "Creado" };
   // Columnas en el mismo orden del formulario y de la plantilla; los identificadores internos no se muestran.

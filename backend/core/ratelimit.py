@@ -3,12 +3,21 @@ Con varios workers o servidores, usa Redis o el rate limiting de tu proxy."""
 import os
 import time
 from collections import defaultdict, deque
+from ipaddress import ip_address
 
 from fastapi import HTTPException, Request
 
 
 def client_ip(request: Request) -> str:
-    # Detrás de un proxy inverso esto será la IP del proxy: configura uvicorn con --proxy-headers.
+    # Render recibe el tráfico público a través de Cloudflare, que escribe CF-Connecting-IP con la
+    # IP real. X-Forwarded-For no sirve ahí: conserva lo que haya enviado el visitante.
+    # Fuera de Render (Caddy, local) esa cabecera la podría escribir cualquiera, así que se ignora.
+    if os.getenv("RENDER") == "true":  # variable que Render define en todos sus servicios
+        try:
+            return str(ip_address(request.headers.get("cf-connecting-ip", "").strip()))
+        except ValueError:
+            pass
+    # Con --proxy-headers, uvicorn toma esta IP de lo que reenvía el proxy.
     return request.client.host if request.client else "unknown"
 
 

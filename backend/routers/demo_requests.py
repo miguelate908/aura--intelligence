@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy.orm import Session
 
+from core.ratelimit import client_ip
 from core.security import get_current_user
 from database import get_db
 from models import DemoRequest, User
@@ -60,11 +61,11 @@ class DemoRequestCreate(BaseModel):
 
 def _enforce_rate_limit(request: Request) -> None:
     global _last_cleanup
-    client_ip = request.client.host if request.client else "unknown"
+    ip = client_ip(request)
     now = time.monotonic()
 
     with _rate_lock:
-        attempts = _request_times.setdefault(client_ip, deque())
+        attempts = _request_times.setdefault(ip, deque())
         while attempts and now - attempts[0] >= RATE_WINDOW_SECONDS:
             attempts.popleft()
         if len(attempts) >= RATE_LIMIT:
@@ -77,9 +78,9 @@ def _enforce_rate_limit(request: Request) -> None:
         attempts.append(now)
 
         if now - _last_cleanup >= 60:
-            expired = [ip for ip, values in _request_times.items() if not values or now - values[-1] >= RATE_WINDOW_SECONDS]
-            for ip in expired:
-                _request_times.pop(ip, None)
+            expired = [key for key, values in _request_times.items() if not values or now - values[-1] >= RATE_WINDOW_SECONDS]
+            for key in expired:
+                _request_times.pop(key, None)
             _last_cleanup = now
 
 

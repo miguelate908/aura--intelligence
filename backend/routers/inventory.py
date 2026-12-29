@@ -62,9 +62,12 @@ def save_inventory(
     item = (
         db.query(Inventory)
         .filter(Inventory.product_id == product.id, Inventory.warehouse_id == warehouse.id)
+        # Bloquea la fila hasta el commit: dos guardados a la vez no registran la misma cantidad anterior.
+        .with_for_update()
         .first()
     )
     created = item is None
+    previous = None if created else item.quantity
     if created:
         item = Inventory(product_id=product.id, warehouse_id=warehouse.id)
         db.add(item)
@@ -81,7 +84,7 @@ def save_inventory(
             entity_type="inventory",
             entity_id=item.id,
             description=describe_inventory_event(
-                product.name, warehouse.name, payload.quantity, payload.minimum_quantity, created
+                product.name, warehouse.name, payload.quantity, payload.minimum_quantity, previous
             ),
         )
         db.refresh(item)

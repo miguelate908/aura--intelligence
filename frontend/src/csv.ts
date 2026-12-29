@@ -1,3 +1,13 @@
+// Lee el archivo como UTF-8 y, si no lo es, como Windows-1252: así guarda Excel en Windows la opción
+// «CSV (delimitado por comas)». Con file.text() las tildes y la ñ de esos archivos se perdían sin aviso.
+export async function readCsv(file: File): Promise<string[][]> {
+  const bytes = await file.arrayBuffer();
+  let text: string;
+  try { text = new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+  catch { text = new TextDecoder("windows-1252").decode(bytes); }
+  return parseCsv(text);
+}
+
 // Lector CSV mínimo: comillas dobles, separador "," o ";" (Excel en español usa ";").
 export function parseCsv(text: string): string[][] {
   const src = text.replace(/^﻿/, "");
