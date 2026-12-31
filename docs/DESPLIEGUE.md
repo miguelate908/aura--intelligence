@@ -119,10 +119,40 @@ En el panel, cada solicitud muestra **Correo de aviso al equipo: enviado / no en
 
 ## 5. Operación diaria
 
-- **Nuevas versiones:** cada fusión en `master` se despliega sola (`autoDeploy: true`). Si un despliegue falla, Render mantiene la versión anterior funcionando.
-- **Copias de seguridad:** el plan de PostgreSQL las hace a diario. Antes del primer piloto, prueba una restauración en **aura-db → Recovery**.
+- **Nuevas versiones:** fusionar en `master` **no** publica nada. Aunque `render.yaml` dice `autoDeploy: true`, el servicio tiene el despliegue automático apagado (comprobado el 31-12-2026). Usa **Manual Deploy → Deploy latest commit**. Si un despliegue falla, Render mantiene la versión anterior funcionando.
+- **Copias de seguridad:** el plan de PostgreSQL las hace a diario. Antes del primer piloto, prueba una restauración en **aura-db → Recovery**. Si Render tiene una incidencia con sus copias, o antes de un cambio grande, haz también una copia propia (abajo).
 - **Registros de errores:** en el servicio, ve a **Logs**.
 - **Varias instancias:** los límites de intentos de login y del formulario viven en memoria. Si algún día escalas a más de una instancia, hay que moverlos a Redis (ver `backend/core/ratelimit.py`).
+
+### Copia propia de la base
+
+No depende de las copias de Render. Se hace desde tu computador y solo lee la base de producción.
+
+**Necesitas** las herramientas de PostgreSQL 18 o posterior: `pg_dump` se niega a copiar un servidor más nuevo que él. El instalador de postgresql.org para Windows trae `pg_dump` y `pg_restore`; compruébalo con `pg_dump --version`.
+
+**1. Copiar.** En Render, abre **aura-db → Connect → External** y copia la **External Database URL**. Contiene la contraseña: no la pegues en chats ni en archivos. En PowerShell:
+
+```powershell
+$env:PGSSLMODE = "require"
+$url = Read-Host "External Database URL"
+pg_dump --format=custom --no-owner --no-acl --exclude-table-data=demo_requests --exclude-table-data=leads --file="edith-$(Get-Date -Format yyyy-MM-dd).dump" "$url"
+Remove-Variable url; Remove-Item Env:PGSSLMODE
+```
+
+Las solicitudes de la web no se copian a propósito: la política de privacidad promete borrarlas a los 7 días y una copia las conservaría.
+
+**2. Comprobar.** Una copia sin restaurar no está probada. Restáurala en un PostgreSQL 18 **local**, nunca en producción:
+
+```powershell
+createdb -h localhost -U postgres edith_prueba
+pg_restore -h localhost -U postgres --no-owner --no-acl --exit-on-error -d edith_prueba (Get-ChildItem edith-*.dump | Sort-Object Name | Select-Object -Last 1).FullName
+psql -h localhost -U postgres -d edith_prueba -c "select (select count(*) from companies) empresas, (select count(*) from products) productos, (select count(*) from inventory) existencias"
+dropdb -h localhost -U postgres edith_prueba
+```
+
+Compara los totales con los que ves en el panel.
+
+**3. Guardar.** El archivo contiene datos de clientes y no está cifrado. Guárdalo en una ubicación cifrada, fuera de este repositorio, que es público, y borra las copias que ya no necesites.
 
 ## 6. Compilación del sitio en Render
 
