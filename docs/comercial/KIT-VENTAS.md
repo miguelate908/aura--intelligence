@@ -135,6 +135,23 @@ Muestra la sección "Estado del producto" si preguntan por algo que no existe. N
 | "¿Es seguro?" | "Cada empresa solo ve sus propios datos, el acceso exige contraseña de 12 caracteres y la sesión caduca a los 30 minutos. No declaramos certificaciones que no tenemos." |
 | "Déjame pensarlo." | "Claro. ¿Qué necesitarías ver para decidir? ¿Agendamos 15 minutos el [día] para resolverlo con [quien decide]?" |
 
+### Cuenta de horas para 2027
+
+Úsala con «Es muy caro» y «¿Por qué pago más…?». Pregunta primero las horas y **haz la cuenta con el dato del cliente**; si no lo da, usa la referencia.
+
+- **Valor hora** = costo mensual del trabajador para la empresa ÷ 210.
+- **Referencia 2027: COP 14.349 por hora.** Es el costo de un trabajador con salario mínimo: COP 3.013.294 al mes, con empresa exonerada de aportes a salud, SENA e ICBF y riesgo laboral I. No incluye dotación ni recargos ([Valora Analitik, 22-12-2026](https://www.valoraanalitik.com/salario-minimo-de-2027-empresas-tendran-que-pagar-mas-de-3-millones-por-cada-trabajador-estas-son-las-cuentas/)).
+
+| Oferta | Precio | Horas que debe ahorrar para pagarse |
+|---|---|---|
+| Plan Esencial | COP 290.000 al mes | 21 al mes (unas 5 por semana) |
+| Plan Profesional | COP 690.000 al mes | 49 al mes (unas 11 por semana) |
+| Piloto | COP 1.200.000, una vez | 84 en total |
+
+**Cómo leerla.** Con salario mínimo, el Profesional no se paga solo con horas salvo que dediquen unas 11 por semana a juntar archivos. Si dedican menos, no fuerces la cuenta: pregunta por compras repetidas o ventas perdidas y usa solo las cifras que te dé el cliente, u ofrece el Esencial. Si quien consolida gana más, las horas necesarias bajan: con un costo de COP 6.000.000 al mes, el Profesional se paga con 25.
+
+Son horas por ahorrar, no un ahorro prometido: EDITH todavía no tiene clientes con resultados medidos.
+
 ---
 
 ## 6. Correo de cierre del piloto

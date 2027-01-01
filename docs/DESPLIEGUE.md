@@ -120,6 +120,7 @@ En el panel, cada solicitud muestra **Correo de aviso al equipo: enviado / no en
 ## 5. Operación diaria
 
 - **Nuevas versiones:** fusionar en `master` **no** publica nada. Aunque `render.yaml` dice `autoDeploy: true`, el servicio tiene el despliegue automático apagado (comprobado el 31-12-2026). Usa **Manual Deploy → Deploy latest commit**. Si un despliegue falla, Render mantiene la versión anterior funcionando.
+- **Si la versión nueva falla:** en Render, abre **Events**, busca el despliegue anterior y pulsa **Rollback**. El 01-01-2027 se ensayó en local pasar de `ef189f5` a la versión de ese día y volver: el esquema y los datos no cambiaron. Otros cambios de versión necesitan su propio ensayo.
 - **Copias de seguridad:** el plan de PostgreSQL las hace a diario. Antes del primer piloto, prueba una restauración en **aura-db → Recovery**. Si Render tiene una incidencia con sus copias, o antes de un cambio grande, haz también una copia propia (abajo).
 - **Registros de errores:** en el servicio, ve a **Logs**.
 - **Varias instancias:** los límites de intentos de login y del formulario viven en memoria. Si algún día escalas a más de una instancia, hay que moverlos a Redis (ver `backend/core/ratelimit.py`).
