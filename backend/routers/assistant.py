@@ -3,7 +3,7 @@ import unicodedata
  
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
-from sqlalchemy import case, func
+from sqlalchemy import case, func, or_
 from sqlalchemy.orm import Session
  
 from core.security import get_current_user
@@ -144,14 +144,14 @@ def _search(db: Session, cid: int, raw: str) -> str:
         return "¿Qué quieres buscar? Escribe, por ejemplo: busca Juan."
     like = f"%{term}%"
     cust = db.query(Customer).filter(Customer.company_id == cid, Customer.name.ilike(like)).limit(5).all()
-    prod = db.query(Product).filter(Product.company_id == cid, Product.name.ilike(like)).limit(5).all()
+    prod = db.query(Product).filter(Product.company_id == cid, or_(Product.name.ilike(like), Product.sku.ilike(like))).limit(5).all()
     if not cust and not prod:
         return f"No encontré resultados para «{term}»."
     out = []
     if cust:
         out.append("Clientes:\n" + _lines(c.name for c in cust))
     if prod:
-        out.append("Productos:\n" + _lines(f"{p.name} · {_money(p.price)}" for p in prod))
+        out.append("Productos:\n" + _lines(f"{p.name} (SKU {p.sku}) · {_money(p.price)}" for p in prod))
     return "\n\n".join(out)
  
  
@@ -284,6 +284,88 @@ def _stock(db: Session, cid: int) -> str:
     )
 
 
+# Palabras de la pregunta que no identifican al producto.
+_LEVEL_FILLER = {
+    "cuanto", "cuanta", "cuantos", "cuantas", "que", "cantidad", "hay", "queda", "quedan", "tengo", "tenemos", "tiene",
+    "nos", "me", "a", "al", "de", "del", "el", "la", "los", "las", "un", "una", "y", "x", "en", "con", "por", "para",
+    "mi", "mis", "todas", "todos", "total", "hoy", "ahora", "disponible", "disponibles", "unidad", "unidades", "stock",
+    "existencia", "existencias", "inventario", "producto", "productos", "articulo", "articulos", "sku",
+    "bodega", "bodegas", "almacen", "almacenes",
+}
+_LEVEL_QUESTION = re.compile(r"\b(cuant[oa]s?|cantidad|(stock|existencias?|inventario) del?)\b")
+# Preguntas que ya responde otra consulta: clientes, precios o productos por reponer.
+_LEVEL_OTHER = ("cliente", "precio", "vale", "cuesta", "reponer", "reposicion", "agotad", "reabastec", "bajo", "minimo")
+
+
+def _tokens(text: str) -> list[str]:
+    """Separa letras y números: «5kg» y «5 kg», o «TOR-001» y «tor 001», son equivalentes."""
+    return re.findall(r"[a-z]+|\d+", _norm(text or ""))
+
+
+def _matches(term: str, words: list[str]) -> bool:
+    if term.isdigit() or len(term) < 4:
+        return term in words  # «5» no debe encontrar «500»
+    stem = re.sub(r"(es|s)$", "", term) if len(term) > 4 else term  # tornillos -> tornillo
+    return any(w.startswith(stem) for w in words)
+
+
+def _stock_level(db: Session, cid: int, t: str) -> str | None:
+    """«¿Cuánto hay de arroz?»: existencias por bodega de los productos que coinciden.
+
+    Devuelve None si la pregunta no es sobre las existencias de un producto concreto.
+    """
+    if not _LEVEL_QUESTION.search(t) or _has(t, *_LEVEL_OTHER):
+        return None
+    text = " ".join(t.split())
+    chosen: list[int] = []
+    warehouses = db.query(Warehouse).filter(Warehouse.company_id == cid).all()
+    for w in sorted(warehouses, key=lambda w: -len(w.name)):
+        name = " ".join(_norm(w.name).split())
+        pattern = rf"\b(?:en|del?) (?:el |la |mi )?{re.escape(name)}(?!\w)"
+        if name and re.search(pattern, text):
+            same = [x.id for x in warehouses if " ".join(_norm(x.name).split()) == name]
+            chosen += same
+            text = re.sub(pattern, " ", text)
+    terms = [w for w in _tokens(text) if w not in _LEVEL_FILLER]
+    if not terms:
+        return None
+
+    products = db.query(Product).filter(Product.company_id == cid).order_by(Product.name, Product.id).all()
+    found = [p for p in products if _tokens(p.sku) == terms]  # un SKU exacto tiene prioridad
+    if not found:
+        found = [p for p in products if all(_matches(x, _tokens(p.name) + _tokens(p.sku)) for x in terms)]
+    label = " ".join(terms)
+    if not found:
+        if _has(t, "hay", "queda", *STOCK_WORDS):
+            return f"No encontré productos que coincidan con «{label}». Prueba con parte del nombre o con el SKU."
+        return None
+
+    shown = found[:MAX_ITEMS]
+    rows = (
+        db.query(Inventory.product_id, Warehouse.name, Inventory.quantity)
+        .join(Warehouse, Warehouse.id == Inventory.warehouse_id)
+        .filter(Warehouse.company_id == cid, Inventory.product_id.in_([p.id for p in shown]))
+        .order_by(Warehouse.name, Warehouse.id)
+    )
+    if chosen:
+        rows = rows.filter(Warehouse.id.in_(chosen))
+    levels: dict[int, list[tuple[str, int]]] = {}
+    for product_id, warehouse, quantity in rows:
+        levels.setdefault(product_id, []).append((warehouse, quantity))
+    items = []
+    for p in shown:
+        level = levels.get(p.id)
+        if not level:
+            detail = "sin existencias registradas" + (" en esa bodega" if chosen else "")
+        elif len(level) == 1:
+            detail = f"{_money(level[0][1])} en {level[0][0]}"
+        else:
+            detail = f"{_money(sum(q for _, q in level))} en total ({' · '.join(f'{w}: {_money(q)}' for w, q in level)})"
+        items.append(f"{p.name} (SKU {p.sku}): {detail}")
+    extra = f"\n(Mostrando {len(shown)} de {len(found)})" if len(found) > len(shown) else ""
+    return f"Existencias de «{label}»:\n" + _lines(items) + extra
+
+
 HELP = (
     "Puedo ayudarte con información de tu empresa. Prueba con:\n"
     "- «Resumen de mi empresa»\n"
@@ -293,6 +375,7 @@ HELP = (
     "- «Actividad reciente»\n"
     "- «Revisa la calidad de mis datos»\n"
     "- «¿Qué productos debo reponer?»\n"
+    "- «¿Cuánto hay de arroz?», con el nombre o el SKU de tu producto\n"
     "- «Busca <nombre>»"
 )
  
@@ -315,6 +398,8 @@ def chat(body: ChatRequest, db: Session = Depends(get_db), current_user: User = 
         _has(t, "reciente") and not _has(t, "cliente", "producto", "bodega", "almacen")
     ):
         intent, reply = "events", _events(db, cid)
+    elif (level := _stock_level(db, cid, t)) is not None:
+        intent, reply = "stock_level", level
     elif _has(t, *STOCK_WORDS) or (_has(t, "inventario") and not _has(t, "bodega", "almacen")):
         intent, reply = "stock", _stock(db, cid)
     elif _has(t, "cliente"):

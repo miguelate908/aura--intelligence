@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from database import engine, Base, SessionLocal
@@ -138,6 +138,24 @@ def health_db():
         logging.getLogger(__name__).exception("La base de datos no responde en /health/db")
         return JSONResponse(status_code=503, content={"status": "error", "database": "unavailable"})
     return {"status": "ok", "database": "ok"}
+
+
+SITE_URL = "https://www.edith-intelligence.com"
+
+
+# Para buscadores: qué páginas públicas existen. El panel (/app) exige sesión y no se indexa.
+@app.api_route("/robots.txt", methods=["GET", "HEAD"], include_in_schema=False)
+def robots():
+    return PlainTextResponse(f"User-agent: *\nDisallow: /app\n\nSitemap: {SITE_URL}/sitemap.xml\n")
+
+
+@app.api_route("/sitemap.xml", methods=["GET", "HEAD"], include_in_schema=False)
+def sitemap():
+    urls = "".join(f"<url><loc>{SITE_URL}{path}</loc></url>" for path in ("/", "/privacidad"))
+    return Response(
+        f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>',
+        media_type="application/xml",
+    )
 
 
 # Rutas de React (recargar la página en ellas debe seguir mostrando el sitio).

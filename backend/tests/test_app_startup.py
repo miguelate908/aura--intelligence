@@ -109,3 +109,17 @@ def test_hsts_only_over_https(monkeypatch, tmp_path):
 
     with TestClient(main.app, base_url="http://testserver") as client:
         assert "strict-transport-security" not in client.get("/health").headers
+
+
+def test_search_engine_files(monkeypatch, tmp_path):
+    main = _load_main(monkeypatch, tmp_path)
+
+    with TestClient(main.app) as client:
+        robots = client.get("/robots.txt")
+        assert robots.headers["content-type"].startswith("text/plain")
+        assert "Disallow: /app" in robots.text
+        assert "https://www.edith-intelligence.com/sitemap.xml" in robots.text
+        sitemap = client.get("/sitemap.xml")
+        assert sitemap.headers["content-type"].startswith("application/xml")
+        assert "<loc>https://www.edith-intelligence.com/privacidad</loc>" in sitemap.text
+        assert "/app" not in sitemap.text

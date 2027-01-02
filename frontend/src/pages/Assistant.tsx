@@ -4,7 +4,7 @@ import { api } from "../api";
 type Msg = { who: "me" | "bot"; text: string };
 
 export default function Assistant() {
-  const [log, setLog] = useState<Msg[]>([{ who: "bot", text: "Hola. Puedo consultar clientes, productos, bodegas y actividad de tu empresa. ¿Qué necesitas?" }]);
+  const [log, setLog] = useState<Msg[]>([{ who: "bot", text: "Hola. Puedo consultar clientes, productos, existencias, bodegas y actividad de tu empresa. Por ejemplo: «¿Cuánto hay de…?» con el nombre o el SKU de un producto." }]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);

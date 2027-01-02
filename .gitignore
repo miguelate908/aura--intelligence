@@ -8,3 +8,6 @@ __pycache__/
 
 # Sitio compilado: Render y el Dockerfile lo generan en cada despliegue (docs/DESPLIEGUE.md, sección 6)
 backend/static/
+
+# Copias de la base: contienen datos de clientes y este repositorio es público
+*.dump

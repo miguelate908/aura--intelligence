@@ -10,8 +10,10 @@ def create_relationship(
     source_id: int,
     relationship_type: str,
     target_type: str,
-    target_id: int
+    target_id: int,
+    commit: bool = True,
 ):
+    """Con commit=False la relación queda pendiente: la confirma quien llama, junto con el resto."""
     existing_relationship = (
         db.query(Relationship)
         .filter(
@@ -38,6 +40,8 @@ def create_relationship(
     )
 
     db.add(relationship)
+    if not commit:
+        return relationship
     db.commit()
     db.refresh(relationship)
 
