@@ -125,6 +125,16 @@ En el panel, cada solicitud muestra **Correo de aviso al equipo: enviado / no en
 - **Registros de errores:** en el servicio, ve a **Logs**.
 - **Varias instancias:** los límites de intentos de login y del formulario viven en memoria. Si algún día escalas a más de una instancia, hay que moverlos a Redis (ver `backend/core/ratelimit.py`).
 
+### Cerrar el acceso externo a la base
+
+El 2027-01-02 `aura-db` aceptaba conexiones desde cualquier dirección de internet (`0.0.0.0/0`, el valor inicial de Render). Siguen necesitando la contraseña, pero conviene cerrarlo:
+
+1. En Render, abre **aura-db → Info → Networking** y elimina la regla `0.0.0.0/0`.
+2. Abre `/health/db`: debe responder `"database":"ok"`. EDITH usa la conexión interna (`render.yaml`), a la que [estas reglas no afectan](https://render.com/docs/postgresql-creating-connecting).
+3. Si algo falla, vuelve a añadir la misma regla.
+
+Para la copia propia de abajo, añade antes la IP de tu computador y quítala al terminar.
+
 ### Copia propia de la base
 
 No depende de las copias de Render. Se hace desde tu computador y solo lee la base de producción.

@@ -97,6 +97,30 @@ def test_event_failure_rolls_back_record_and_relationships(operation):
     assert client.get("/events/", headers=headers).json() == events
 
 
+@pytest.mark.parametrize("path,create,update,entity", CASES)
+def test_event_failure_on_create_leaves_nothing_saved(path, create, update, entity):
+    headers = {"Authorization": f"Bearer {register('Empresa A', 'rollback-alta@example.com')}"}
+    urls = (path, "/relationships/", "/events/")
+    before = [client.get(url, headers=headers).json() for url in urls]
+
+    def invalidate_event(mapper, connection, target):
+        target.event_type = None  # La base rechaza el evento por la restricción NOT NULL.
+
+    event.listen(Event, "before_insert", invalidate_event)
+    try:
+        with pytest.raises(IntegrityError):
+            client.post(path, headers=headers, json={"company_id": 1, **create})
+    finally:
+        event.remove(Event, "before_insert", invalidate_event)
+
+    assert [client.get(url, headers=headers).json() for url in urls] == before
+
+    # Al reintentar queda un solo registro, con una relación y un evento.
+    assert client.post(path, headers=headers, json={"company_id": 1, **create}).status_code == 200
+    after = [client.get(url, headers=headers).json() for url in urls]
+    assert [len(a) - len(b) for a, b in zip(after, before)] == [1, 1, 1]
+
+
 def test_deleting_product_or_warehouse_records_the_stock_it_removes():
     a = {"Authorization": f"Bearer {register('Empresa A', 'stock-del@example.com')}"}
 

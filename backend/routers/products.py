@@ -5,9 +5,7 @@ from database import get_db
 from models import Company, Product
 from schemas import ProductCreate, ProductUpdate
 
-from services.relationships import create_relationship
-from services.events import create_event, describe_record_event
-from services.records import delete_record, update_record
+from services.records import create_record, delete_record, update_record
 from core.security import get_current_user, require_company_access
 from models import User
 
@@ -45,33 +43,7 @@ def create_product(
         price=product.price
     )
 
-    db.add(new_product)
-    db.commit()
-    db.refresh(new_product)
-
-    # Crear relación automática:
-    # Company -> owns -> Product
-    create_relationship(
-        db=db,
-        company_id=company.id,
-        source_type="company",
-        source_id=company.id,
-        relationship_type="owns",
-        target_type="product",
-        target_id=new_product.id
-    )
-
-    # Crear evento automático
-    create_event(
-        db=db,
-        company_id=company.id,
-        event_type="product.created",
-        entity_type="product",
-        entity_id=new_product.id,
-        description=describe_record_event("product", new_product.name, "created")
-    )
-
-    return new_product
+    return create_record(db, new_product, "product", "owns")
 
 
 @router.get("/")

@@ -87,6 +87,19 @@ Muestra la sección "Estado del producto" si preguntan por algo que no existe. N
 
 ---
 
+### Seguimiento después de la demostración
+
+Envíalo el mismo día. Pide una muestra de archivos, no una decisión: quien la envía tiene un problema real.
+
+> Gracias por tu tiempo, [nombre]. Me quedo con esto: [problema, con sus palabras]. Para decirte con franqueza si el piloto te sirve, envíame dos archivos: las existencias de dos bodegas. Borra antes precios, clientes y cualquier dato personal. Te respondo en dos días hábiles con los códigos que parecen repetidos y lo que no cuadra. Sin costo ni compromiso.
+
+**Si no responde en tres días hábiles (un solo recordatorio):**
+> Hola, [nombre]. ¿Pudiste mirar lo de los dos archivos? Si no es prioridad ahora, dímelo sin problema y lo retomamos cuando te sirva.
+
+Después del recordatorio, no insistas. Registra el resultado en la hoja de oportunidades (§7): una muestra recibida es una oportunidad, no un cliente.
+
+---
+
 ## 4. Plantilla de propuesta de piloto
 
 > **Propuesta de piloto EDITH Intelligence para [Empresa]**

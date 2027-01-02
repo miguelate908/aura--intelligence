@@ -5,9 +5,7 @@ from database import get_db
 from models import Company, Customer
 from schemas import CustomerCreate, CustomerUpdate
 
-from services.relationships import create_relationship
-from services.events import create_event, describe_record_event
-from services.records import delete_record, update_record
+from services.records import create_record, delete_record, update_record
 from core.security import get_current_user, require_company_access
 from models import User
 
@@ -45,33 +43,7 @@ def create_customer(
         phone=customer.phone
     )
 
-    db.add(new_customer)
-    db.commit()
-    db.refresh(new_customer)
-
-    # Crear relación automática:
-    # Company -> has_customer -> Customer
-    create_relationship(
-        db=db,
-        company_id=company.id,
-        source_type="company",
-        source_id=company.id,
-        relationship_type="has_customer",
-        target_type="customer",
-        target_id=new_customer.id
-    )
-
-    # Crear evento automático
-    create_event(
-        db=db,
-        company_id=company.id,
-        event_type="customer.created",
-        entity_type="customer",
-        entity_id=new_customer.id,
-        description=describe_record_event("customer", new_customer.name, "created")
-    )
-
-    return new_customer
+    return create_record(db, new_customer, "customer", "has_customer")
 
 
 @router.get("/")

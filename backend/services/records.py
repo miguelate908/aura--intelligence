@@ -1,4 +1,4 @@
-"""Edición y eliminación de registros de una empresa (clientes, productos, bodegas).
+"""Alta, edición y eliminación de registros de una empresa (clientes, productos, bodegas).
 
 Siempre filtra por company_id del usuario: un registro de otra empresa responde 404,
 igual que si no existiera. Al eliminar se borran también sus relaciones del grafo
@@ -10,6 +10,34 @@ from sqlalchemy.orm import Session
 
 from models import Inventory, Relationship
 from services.events import create_event, describe_record_event
+from services.relationships import create_relationship
+
+
+def create_record(db: Session, record, entity_type: str, relationship_type: str):
+    """Guarda el registro, su relación con la empresa y su evento en una sola transacción.
+    Si algo falla no queda nada a medias, y el usuario puede reintentar sin duplicar el dato."""
+    db.add(record)
+    db.flush()  # asigna el id sin confirmar todavía
+    create_relationship(
+        db=db,
+        company_id=record.company_id,
+        source_type="company",
+        source_id=record.company_id,
+        relationship_type=relationship_type,
+        target_type=entity_type,
+        target_id=record.id,
+        commit=False,
+    )
+    create_event(
+        db=db,
+        company_id=record.company_id,
+        event_type=f"{entity_type}.created",
+        entity_type=entity_type,
+        entity_id=record.id,
+        description=describe_record_event(entity_type, record.name, "created"),
+    )
+    db.refresh(record)
+    return record
 
 
 def _get_owned(db: Session, model, record_id: int, company_id: int, not_found: str, lock: bool = False):

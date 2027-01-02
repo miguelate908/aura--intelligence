@@ -5,9 +5,7 @@ from database import get_db
 from models import Company, Warehouse
 from schemas import WarehouseCreate, WarehouseUpdate
 
-from services.relationships import create_relationship
-from services.events import create_event, describe_record_event
-from services.records import delete_record, update_record
+from services.records import create_record, delete_record, update_record
 from core.security import get_current_user, require_company_access
 from models import User
 
@@ -44,33 +42,7 @@ def create_warehouse(
         location=warehouse.location
     )
 
-    db.add(new_warehouse)
-    db.commit()
-    db.refresh(new_warehouse)
-
-    # Crear relación automática:
-    # Company -> operates -> Warehouse
-    create_relationship(
-        db=db,
-        company_id=company.id,
-        source_type="company",
-        source_id=company.id,
-        relationship_type="operates",
-        target_type="warehouse",
-        target_id=new_warehouse.id
-    )
-
-    # Crear evento automático
-    create_event(
-        db=db,
-        company_id=company.id,
-        event_type="warehouse.created",
-        entity_type="warehouse",
-        entity_id=new_warehouse.id,
-        description=describe_record_event("warehouse", new_warehouse.name, "created")
-    )
-
-    return new_warehouse
+    return create_record(db, new_warehouse, "warehouse", "operates")
 
 
 @router.get("/")
